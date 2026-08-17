@@ -1,0 +1,248 @@
+---
+/**
+ * Isometric scene for the hero: a slowly drifting grid plane with two blocky
+ * cloud volumes and a flock of three birds, all sheared onto the same
+ * axonometric plane (matrix(0.95, 0.325, 0, 1, …)).
+ *
+ * All colors come from --sl-iso-* tokens in global.css so the scene follows
+ * the theme toggle. Geometry is authored in the plane's pre-shear coordinate
+ * space, so any translate() applied inside the sheared <g> moves an object
+ * along the grid's own axes.
+ */
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+
+const PLANE = "matrix(0.95,0.325,0,1,-60,-170)";
+
+// One cloud volume: top faces, side faces, front face, optional shaded base.
+const cloudTops = [
+  "0,80 80,80 95,70 15,70",
+  "80,40 160,40 175,30 95,30",
+  "160,0 280,0 295,-10 175,-10",
+  "280,80 360,80 375,70 295,70",
+];
+const cloudSides = [
+  "280,0 280,80 295,70 295,-10",
+  "360,80 360,160 375,150 375,70",
+  "300,160 300,190 315,180 315,150",
+];
+const cloudFace =
+  "0,160 0,80 80,80 80,40 160,40 160,0 280,0 280,80 360,80 360,160 300,160 300,190 60,190 60,160";
+const cloudShade = "0,130 360,130 360,160 300,160 300,190 60,190 60,160 0,160";
+
+// One bird: body + beak + wing, each with a thin extruded shadow copy
+// offset by (7, -5) so the slab reads thinner than the clouds.
+const birdBodyBack =
+  "65,-5 99,-5 99,23 107,23 107,57 91,57 91,81 41,81 41,61 25,61 25,53 -15,47 -15,35 25,31 25,23 65,23";
+const birdBody =
+  "58,0 92,0 92,28 100,28 100,62 84,62 84,86 34,86 34,66 18,66 18,58 -22,52 -22,40 18,36 18,28 58,28";
+const birdBeakBack = "99,1 135,10 99,19";
+const birdBeak = "92,6 128,15 92,24";
+const birdWingBack =
+  "13,59 13,43 31,43 31,31 49,31 49,21 69,21 69,39 53,39 53,51 33,51 33,59";
+const birdWing =
+  "6,64 6,48 24,48 24,36 42,36 42,26 62,26 62,44 46,44 46,56 26,56 26,64";
+
+// Placement is bounded by the grid's mask circle — centre (360,280), opaque to
+// r=205, gone by r=270 — not by the viewBox: a cloud past that radius sits on
+// blank background instead of the plane. Both stay inside r≈220 at the far end
+// of their drift. strokeWidth is pre-scale, so the effective line weight is
+// strokeWidth x scale; both land near 2.2 to match the birds.
+const clouds = [
+  { transform: `translate(295,221) scale(0.45)`, strokeWidth: 4.9, anim: "sl-iso-cloud-a" },
+  { transform: `translate(408,334) scale(0.52)`, strokeWidth: 4.2, anim: "sl-iso-cloud-b" },
+];
+const birds = [
+  { transform: `translate(520,140)`, strokeWidth: 2.2, anim: "sl-iso-flock-a" },
+  { transform: `translate(392,94) scale(0.66)`, strokeWidth: 3.2, anim: "sl-iso-flock-a" },
+  { transform: `translate(640,222) scale(0.5)`, strokeWidth: 4.2, anim: "sl-iso-flock-b" },
+];
+---
+
+<svg
+  class:list={["sl-iso", className]}
+  viewBox="0 0 720 560"
+  role="img"
+  aria-label="Isometric grid plane with blocky clouds and a flock of birds"
+>
+  <defs>
+    <radialGradient id="slIsoFade" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff" stop-opacity="1" />
+      <stop offset="76%" stop-color="#fff" stop-opacity="1" />
+      <stop offset="92%" stop-color="#fff" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+    <mask id="slIsoMask">
+      <circle cx="360" cy="280" r="270" fill="url(#slIsoFade)" />
+    </mask>
+  </defs>
+
+  <g mask="url(#slIsoMask)">
+    <g class="sl-iso-grid" transform={PLANE} fill="none">
+      {
+        Array.from({ length: 13 }, (_, i) => (
+          <line x1="0" y1={i * 50} x2="900" y2={i * 50} />
+        ))
+      }
+      {
+        Array.from({ length: 19 }, (_, i) => (
+          <line x1={i * 50} y1="0" x2={i * 50} y2="600" />
+        ))
+      }
+    </g>
+  </g>
+
+  {
+    birds.map((bird) => (
+      <g class="sl-iso-drift" style={`animation-name:${bird.anim}`}>
+        <g
+          class="sl-iso-bird"
+          transform={`${PLANE} ${bird.transform}`}
+          stroke-width={bird.strokeWidth}
+        >
+          <polygon class="sl-iso-bird-edge" points={birdBeakBack} />
+          <polygon class="sl-iso-bird-edge" points={birdBodyBack} />
+          <polygon class="sl-iso-bird-face" points={birdBeak} />
+          <polygon class="sl-iso-bird-face" points={birdBody} />
+          <polygon class="sl-iso-bird-edge" points={birdWingBack} />
+          <polygon class="sl-iso-bird-wing" points={birdWing} />
+          <polygon class="sl-iso-bird-eye" points="70,8 80,8 80,18 70,18" />
+        </g>
+      </g>
+    ))
+  }
+
+  {
+    clouds.map((cloud) => (
+      <g class="sl-iso-drift" style={`animation-name:${cloud.anim}`}>
+        <g
+          class="sl-iso-cloud"
+          transform={`${PLANE} ${cloud.transform}`}
+          stroke-width={cloud.strokeWidth}
+        >
+          {cloudTops.map((p) => <polygon class="sl-iso-cloud-top" points={p} />)}
+          {cloudSides.map((p) => <polygon class="sl-iso-cloud-side" points={p} />)}
+          <polygon class="sl-iso-cloud-face" points={cloudFace} />
+          <polygon class="sl-iso-cloud-shade" points={cloudShade} />
+          <polygon class="sl-iso-cloud-outline" points={cloudFace} />
+        </g>
+      </g>
+    ))
+  }
+</svg>
+
+<style>
+  /* No overflow: visible. Every shape is placed to sit inside the viewBox at
+     the far end of its drift, and clipping to the box keeps it that way — the
+     hero is full-bleed, so anything spilling out runs off the page edge. */
+  .sl-iso {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Grid. The keyframes carry the full plane matrix: a CSS transform replaces
+     the SVG transform attribute outright, so animating a bare translate here
+     would flatten the shear. The end frame steps one cell along the plane's
+     own x axis — (0.95, 0.325) x 50 — which maps every line exactly onto its
+     neighbour, so the loop is seamless. */
+  .sl-iso-grid {
+    stroke: rgb(var(--sl-canvas-accent-rgb));
+    stroke-width: 1.5;
+    animation: sl-iso-grid-drift 7s linear infinite;
+  }
+  @keyframes sl-iso-grid-drift {
+    from {
+      transform: matrix(0.95, 0.325, 0, 1, -60, -170);
+    }
+    to {
+      transform: matrix(0.95, 0.325, 0, 1, -107.5, -186.25);
+    }
+  }
+
+  /* Float. Applied to a wrapper so the sheared child keeps its matrix. */
+  .sl-iso-drift {
+    animation-duration: 15s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+  @keyframes sl-iso-cloud-a {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    50% {
+      transform: translate(9px, -7px);
+    }
+  }
+  @keyframes sl-iso-cloud-b {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    50% {
+      transform: translate(-10px, 6px);
+    }
+  }
+  @keyframes sl-iso-flock-a {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    50% {
+      transform: translate(-14px, -8px);
+    }
+  }
+  @keyframes sl-iso-flock-b {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    50% {
+      transform: translate(8px, -5px);
+    }
+  }
+
+  .sl-iso-cloud,
+  .sl-iso-bird {
+    stroke-linejoin: miter;
+  }
+  .sl-iso-cloud {
+    stroke: var(--sl-iso-cloud-ink);
+  }
+  .sl-iso-cloud-top {
+    fill: var(--sl-iso-cloud-top);
+  }
+  .sl-iso-cloud-side {
+    fill: var(--sl-iso-cloud-side);
+  }
+  .sl-iso-cloud-face {
+    fill: var(--sl-iso-cloud-face);
+  }
+  .sl-iso-cloud-shade {
+    fill: var(--sl-iso-cloud-shade);
+    stroke: none;
+  }
+  .sl-iso-cloud-outline {
+    fill: none;
+  }
+
+  .sl-iso-bird {
+    stroke: var(--sl-iso-bird-ink);
+  }
+  .sl-iso-bird-face {
+    fill: var(--sl-iso-bird-face);
+  }
+  .sl-iso-bird-edge {
+    fill: var(--sl-iso-bird-edge);
+  }
+  .sl-iso-bird-wing {
+    fill: var(--sl-iso-bird-wing);
+  }
+  .sl-iso-bird-eye {
+    fill: var(--sl-iso-bird-ink);
+    stroke: none;
+  }
+</style>
