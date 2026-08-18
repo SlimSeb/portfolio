@@ -70,6 +70,17 @@ const birdTalonBack =
   "57,73 69,73 69,89 85,89 85,106 73,106 73,97 61,97 61,106 51,106 51,89 57,89";
 const birdTalon =
   "50,78 62,78 62,94 78,94 78,111 66,111 66,102 54,102 54,111 44,111 44,94 50,94";
+// The eye, shut and turned up. Diagonals rather than the steps the body is
+// built from, for the same reason the beak has them: a stepped chevron can only
+// join its peak to its arms through a neck two units wide, and two units is
+// under a pixel by the time the flock is scaled down, so it either pinches
+// through or fills in. The eye is also the one shape here with no stroke, which
+// is what lets it hold detail finer than the rest of the bird.
+//
+// Width comes from the head's clear interior, not from the head: the outline
+// takes 1.9 off either side of x = 58 and x = 92, which leaves 30, so 24 wide
+// and centred keeps 3 clear on both sides.
+const birdEye = "75,6 87,18 80,18 75,13 70,18 63,18";
 
 // Placement is bounded by the grid's mask circle (centre (360,330), opaque to
 // r=243, gone by r=320), not by the viewBox: a cloud past that radius sits on
@@ -428,7 +439,7 @@ const reeds = [
               <polygon class="sl-iso-bird-edge" points={birdWingBack} />
               <polygon class="sl-iso-bird-wing" points={birdWing} />
             </g>
-            <polygon class="sl-iso-bird-eye" points="70,8 80,8 80,18 70,18" />
+            <polygon class="sl-iso-bird-eye" points={birdEye} />
           </g>
         </g>
       ))
