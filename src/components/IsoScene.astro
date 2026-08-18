@@ -1,8 +1,9 @@
 ---
 /**
  * Isometric scene for the hero: a slowly drifting grid plane with a scatter of
- * darker cells, two blocky cloud volumes and a flock of three birds, all
- * sheared onto the same axonometric plane (matrix(0.95, 0.325, 0, 1, …)).
+ * darker cells, two blocky cloud volumes, a flock of three birds and a floating
+ * island with a lake, all sheared onto the same axonometric plane
+ * (matrix(0.95, 0.325, 0, 1, …)).
  *
  * The plane's visible extent is the mask circle, not the viewBox: the line
  * geometry runs well past it on every side (and past the drift's end frame) so
@@ -89,13 +90,161 @@ const shadedCells = baseCells.flatMap(([col, row, shade]) => [
   [col, row, shade],
   [col + CELL_PERIOD, row, shade],
 ]);
+
+// ── Floating island ─────────────────────────────────────────────────────────
+// The grid is not the ground: it is the vertical plane, spanned by the plane's
+// own x axis and screen-down. What the cloud volumes hang in front of, they do
+// not lie on. The island is a horizontal slab, so it needs the scene's third
+// axis — the one the clouds extrude along, (15, -10) in the plane's units —
+// and its ground plane is spanned by that axis and the plane's x. That makes
+// the island parallel to the ground and normal to the grid, sticking out of it
+// like a shelf.
+//
+// Geometry is laid out on an integer (i, j) lattice: i steps east, (C, 0) on
+// screen down-right; j steps south, (-C, 2C/3), down-left. The two are near
+// mirror images, so the lattice cells come out as even isometric diamonds. z is
+// measured straight down from the top surface.
+//
+// Every tier's footprint starts its ring at j = 0 and runs flat along i, so the
+// whole grid-facing side of the island is one uncut vertical plane sitting in
+// the grid. That flat back, plus the fact that this is the one solid with no
+// drift wrapper and no float keyframes, is what pins it there.
+const ISLE = "translate(246,480) scale(0.55)";
+const C = 15;
+const gp = (i, j, z = 0) => [C * (i - j), ((C * 2) / 3) * j + z];
+const gpoly = (ring, z = 0) => ring.map(([i, j]) => gp(i, j, z).join(",")).join(" ");
+
+// Top tier, clockwise from the north-west corner, and the root hanging under
+// it. The root is inset on the free sides only; both keep the same flat back.
+const isleRing = [
+  [0, 0], [14, 0], [14, 3], [13, 3], [13, 5], [12, 5], [12, 6], [10, 6],
+  [10, 7], [8, 7], [8, 8], [6, 8], [6, 9], [3, 9], [3, 8], [2, 8], [2, 6],
+  [1, 6], [1, 3], [0, 3],
+];
+const ISLE_DECK = 32;
+const ISLE_CUT = 12;
+
+// A boundary edge only faces the camera if it runs -i (a south wall) or +j (an
+// east wall); the other two directions run along the island's far sides and are
+// always hidden behind it, so they are dropped rather than drawn and painted
+// over. South and east catch different light, hence the two classes. Sorted by
+// i + j, the depth axis, so where two panels overlap the near one wins.
+const wallPanels = (ring, top, height) =>
+  ring
+    .map((a, n) => [a, ring[(n + 1) % ring.length]])
+    .filter(([a, b]) => b[0] < a[0] || b[1] > a[1])
+    .map(([a, b]) => ({
+      south: b[0] < a[0],
+      depth: a[0] + a[1] + b[0] + b[1],
+      points: [
+        gp(a[0], a[1], top),
+        gp(b[0], b[1], top),
+        gp(b[0], b[1], top + height),
+        gp(a[0], a[1], top + height),
+      ]
+        .map((q) => q.join(","))
+        .join(" "),
+    }))
+    .sort((a, b) => a.depth - b.depth);
+
+const isleWalls = wallPanels(isleRing, 0, ISLE_DECK);
+// The exposed cut along the bottom of the slab, one tone down from the wall it
+// sits under. Painted over the walls without a stroke of its own, so it reads
+// as a change of material rather than as another edge.
+const isleCut = wallPanels(isleRing, ISLE_DECK - ISLE_CUT, ISLE_CUT);
+
+// The lake. Both rings are laid out on the same lattice, so they lie flat on
+// the deck; the water is the bank stepped in by 0.55 of a cell, which keeps a
+// shallow rim of even width without hand-fitting a second outline. Nothing in
+// the bank is narrower than two cells, or the inset would eat it.
+const lakeBank = [
+  [2, 3], [4, 3], [4, 2], [12, 2], [12, 4], [10, 4], [10, 5], [8, 5],
+  [8, 6], [6, 6], [6, 7], [4, 7], [4, 6], [2, 6],
+];
+const lakeWater = [
+  [2.35, 3.35], [4.35, 3.35], [4.35, 2.35], [11.65, 2.35], [11.65, 3.65],
+  [9.65, 3.65], [9.65, 4.65], [7.65, 4.65], [7.65, 5.65], [5.65, 5.65],
+  [5.65, 6.65], [4.35, 6.65], [4.35, 5.65], [2.35, 5.65],
+];
+
+// Anything that lies flat on the water is drawn inside this matrix instead of
+// being mapped point by point: it is the same lattice as gp(), so a circle in
+// it comes out as an ellipse lying on the deck rather than standing up.
+const GROUND = `matrix(${C},0,${-C},${(C * 2) / 3},0,0)`;
+const lakeGlints = [
+  { i: 5.2, j: 3.15, w: 1.8, h: 0.16, delay: "0s" },
+  { i: 9.4, j: 2.8, w: 1.6, h: 0.16, delay: "-1.8s" },
+  { i: 6.4, j: 4.3, w: 1.7, h: 0.16, delay: "-3.5s" },
+  { i: 2.8, j: 4.9, w: 2.0, h: 0.18, delay: "-5.2s" },
+];
+const lilyPads = [
+  { i: 6.0, j: 2.9, r: 0.4 },
+  { i: 10.2, j: 2.9, r: 0.36 },
+  { i: 8.4, j: 3.9, r: 0.38 },
+  { i: 3.6, j: 4.6, r: 0.42 },
+  { i: 5.0, j: 6.0, r: 0.35 },
+];
+
+// Cattails as [i, j, stalk height, head height]: the position is on the lattice
+// but the plant stands straight up, so its parts are plain rects in the plane's
+// own units rising from the mapped base point. Three parts, because two do not
+// read as a cattail — a narrow head on a wider stalk is just a pin, so the head
+// is a long capsule and carries the thin spike above it. Ordered by i + j, and
+// the first two stand in the shallows on the far rim.
+const cattailSpec = [
+  [1.5, 3.0, 22, 12],
+  [5.0, 2.15, 26, 13],
+  [3.2, 7.2, 27, 13],
+  [8.2, 2.2, 23, 12],
+  [5.0, 7.9, 24, 13],
+  [7.2, 6.8, 30, 14],
+  [11.4, 5.0, 25, 13],
+];
+const cattails = cattailSpec.map(([i, j, stalk, head]) => {
+  const [x, y] = gp(i, j);
+  const headY = y - stalk - head + 2;
+  return {
+    stalk: { x: x - 1.3, y: y - stalk, w: 2.6, h: stalk },
+    head: { x: x - 3.5, y: headY, w: 7, h: head },
+    tip: { x: x - 0.9, y: headY - 6, w: 1.8, h: 8 },
+  };
+});
+
+// Reed tufts, same depth order. Four blades, each its own quadratic arcing away
+// from the clump and none of them sharing a base point: three straight lines
+// from one vertex read as an arrow head, which is the one thing a clump of
+// grass must not look like. Blade offsets are [base dx, tip dx, height].
+const reeds = [
+  [2.8, 1.4],
+  [6.4, 1.3],
+  [2.5, 7.0],
+  [10.2, 1.4],
+  [4.0, 8.4],
+  [6.4, 7.6],
+  [8.6, 6.4],
+  [10.6, 5.4],
+  [12.6, 4.0],
+].map(([i, j]) => {
+  const [x, y] = gp(i, j);
+  return [
+    [-3.2, -6.5, 11],
+    [-1.2, -2.5, 17],
+    [0.8, 3.2, 14],
+    [2.8, 7, 9],
+  ]
+    .map(
+      ([bx, dx, h]) =>
+        `M${x + bx},${y} Q${x + bx + dx * 0.3},${y - h * 0.65} ${x + bx + dx},${y - h}`,
+    )
+    .join(" ");
+});
 ---
 
 <svg
   class:list={["sl-iso", className]}
   viewBox="0 0 720 660"
   role="img"
-  aria-label="Isometric grid plane with blocky clouds and a flock of birds"
+  aria-label="Isometric grid plane with blocky clouds, a flock of birds and a floating island holding a small lake"
 >
   <defs>
     <radialGradient id="slIsoFade" cx="50%" cy="50%" r="50%">
@@ -146,6 +295,71 @@ const shadedCells = baseCells.flatMap(([col, row, shade]) => [
       {
         Array.from({ length: 36 }, (_, i) => (
           <line x1={i * 50} y1="0" x2={i * 50} y2="750" />
+        ))
+      }
+    </g>
+  </g>
+
+  {/* Island. Painted straight after the grid and before the birds and clouds,
+      so the things that fly can pass in front of it. Unmasked, like every other
+      solid: it is placed to sit inside the plane's opaque radius on its own.
+      Walls first, then the deck itself — drawing the top surface last is what
+      keeps a far wall from showing through the near ground it should be buried
+      under. */}
+  <g class="sl-iso-isle" transform={`${PLANE} ${ISLE}`} stroke-width="3.2">
+    {
+      isleWalls.map((w) => (
+        <polygon class={w.south ? "sl-iso-isle-front" : "sl-iso-isle-side"} points={w.points} />
+      ))
+    }
+    {
+      isleCut.map((w) => (
+        <polygon class={w.south ? "sl-iso-isle-root" : "sl-iso-isle-under"} points={w.points} />
+      ))
+    }
+    <polygon class="sl-iso-isle-deck" points={gpoly(isleRing)} />
+
+    {/* Lighter line weight for the shoreline: at this scale the island's own
+        2.2 would swallow the shallow rim between bank and water. */}
+    <g stroke-width="1.8">
+      <polygon class="sl-iso-isle-bank" points={gpoly(lakeBank)} />
+      <polygon class="sl-iso-isle-water" points={gpoly(lakeWater)} />
+    </g>
+
+    {/* Planting. Fills only, except the reed blades: an outline on shapes this
+        small would close them up into blobs. */}
+    <g stroke="none">
+      <g transform={GROUND}>
+        {
+          lakeGlints.map((g) => (
+            <rect
+              class="sl-iso-isle-glint"
+              x={g.i}
+              y={g.j}
+              width={g.w}
+              height={g.h}
+              rx="0.1"
+              style={`animation-delay:${g.delay}`}
+            />
+          ))
+        }
+        {lilyPads.map((pad) => <ellipse class="sl-iso-isle-pad" cx={pad.i} cy={pad.j} rx={pad.r} ry={pad.r} />)}
+      </g>
+      {reeds.map((d) => <path class="sl-iso-isle-blade" d={d} />)}
+      {
+        cattails.map((c) => (
+          <>
+            <rect class="sl-iso-isle-reed" x={c.stalk.x} y={c.stalk.y} width={c.stalk.w} height={c.stalk.h} />
+            <rect class="sl-iso-isle-reed" x={c.tip.x} y={c.tip.y} width={c.tip.w} height={c.tip.h} rx="0.9" />
+            <rect
+              class="sl-iso-isle-reed"
+              x={c.head.x}
+              y={c.head.y}
+              width={c.head.w}
+              height={c.head.h}
+              rx="3.5"
+            />
+          </>
         ))
       }
     </g>
@@ -343,6 +557,69 @@ const shadedCells = baseCells.flatMap(([col, row, shade]) => [
   .sl-iso-bird-eye {
     fill: var(--sl-iso-bird-ink);
     stroke: none;
+  }
+
+  /* Island. No animation-name and no .sl-iso-drift wrapper: this is the one
+     anchored solid in the scene. Four wall tones rather than two, because both
+     tiers show a south face and an east face and the pairs have to stay
+     distinct or the slab flattens out into a single silhouette. */
+  .sl-iso-isle {
+    stroke: var(--sl-iso-isle-ink);
+    /* Round, where the rest of the scene miters. The wall panels meet the deck
+       at ~70 degrees pointing straight down, and a miter there grows past the
+       silhouette as a visible spike under every step in the coastline. At this
+       line weight the rounding itself is invisible. */
+    stroke-linejoin: round;
+  }
+  .sl-iso-isle-deck {
+    fill: var(--sl-iso-isle-top);
+  }
+  .sl-iso-isle-side {
+    fill: var(--sl-iso-isle-side);
+  }
+  .sl-iso-isle-front {
+    fill: var(--sl-iso-isle-base);
+  }
+  .sl-iso-isle-under {
+    fill: var(--sl-iso-isle-base);
+    stroke: none;
+  }
+  .sl-iso-isle-root {
+    fill: var(--sl-iso-isle-root);
+    stroke: none;
+  }
+  .sl-iso-isle-bank {
+    fill: var(--sl-iso-isle-bank);
+  }
+  .sl-iso-isle-water {
+    fill: var(--sl-iso-isle-water);
+  }
+  .sl-iso-isle-pad {
+    fill: var(--sl-iso-isle-leaf);
+  }
+  .sl-iso-isle-reed {
+    fill: var(--sl-iso-isle-reed);
+  }
+  .sl-iso-isle-blade {
+    fill: none;
+    stroke: var(--sl-iso-isle-reed);
+    stroke-width: 2.1;
+    stroke-linecap: round;
+  }
+  /* The only motion the island has, and it is in place: the glints hold still
+     and change opacity, so nothing about the slab reads as drifting. */
+  .sl-iso-isle-glint {
+    fill: var(--sl-iso-isle-water-lit);
+    animation: sl-iso-ripple 7s ease-in-out infinite;
+  }
+  @keyframes sl-iso-ripple {
+    0%,
+    100% {
+      opacity: 0.2;
+    }
+    50% {
+      opacity: 0.8;
+    }
   }
 </style>
 

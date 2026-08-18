@@ -171,6 +171,22 @@
   --sl-iso-bird-wing: #86d5ce;
   --sl-iso-bird-ink: #12403c;
 
+  /* Floating island. The land slab is one teal ramp (top lit, wall mid, base
+     cut darkest) so the constant-height wall reads as thickness rather than as
+     more ground. Water is lighter than the land it sits in, which is the one
+     place on the light theme where a near-white shape is not a cloud; the reed
+     tone is the darkest ink in the scene so cattails stay legible at ~2px. */
+  --sl-iso-isle-top: #7ccbc2;
+  --sl-iso-isle-side: #5fbdb4;
+  --sl-iso-isle-base: #43a49b;
+  --sl-iso-isle-root: #2f8a82;
+  --sl-iso-isle-bank: #a9dfd8;
+  --sl-iso-isle-water: #1f7d76;
+  --sl-iso-isle-water-lit: #bdece7;
+  --sl-iso-isle-leaf: #47a79f;
+  --sl-iso-isle-reed: #1f6a64;
+  --sl-iso-isle-ink: #2c8a83;
+
   /* 3D model lighting (crow skills scene). RGB triplets read by the
      Three.js script; --sl-model-env scales the environment reflections. */
   --sl-model-key-rgb: 255, 252, 246;
@@ -259,6 +275,17 @@
   --sl-iso-bird-edge: #2f7d76;
   --sl-iso-bird-wing: #a9e7e1;
   --sl-iso-bird-ink: #0b2523;
+
+  --sl-iso-isle-top: #2a5d57;
+  --sl-iso-isle-side: #22514c;
+  --sl-iso-isle-base: #1a423e;
+  --sl-iso-isle-root: #123330;
+  --sl-iso-isle-bank: #479087;
+  --sl-iso-isle-water: #6fcfc7;
+  --sl-iso-isle-water-lit: #d3f3f0;
+  --sl-iso-isle-leaf: #2a7a72;
+  --sl-iso-isle-reed: #0f302d;
+  --sl-iso-isle-ink: #8fdfd8;
 
   --sl-model-key-rgb: 214, 240, 236;
   --sl-model-fill-rgb: 47, 84, 79;
