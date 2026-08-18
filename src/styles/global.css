@@ -152,6 +152,15 @@
   /* Isometric hero scene (IsoScene.astro). Cloud volumes are near-white slabs
      lit from the top; birds are accent-teal with a darker extruded edge.
      Every face of a volume needs its own value so the shear still reads as 3D. */
+  --sl-iso-cell: #a3d8d1;
+  /* Hover glow. --sl-iso-glow is the bloom halo around every shape, kept faint
+     on light where a dark halo only muddies the lines; --sl-iso-glow-pool is
+     the light under the cursor. A near-white pool can only lift this band's
+     luminance ~8% before clipping, so light uses a saturated teal instead: it
+     reads as the plane tinting under the pointer rather than as a sheen, and
+     it is about four times as strong. Dark has the headroom to glow outright. */
+  --sl-iso-glow: rgba(44, 138, 131, 0.25);
+  --sl-iso-glow-pool: rgba(94, 200, 192, 0.45);
   --sl-iso-cloud-top: #ffffff;
   --sl-iso-cloud-face: #eefaf8;
   --sl-iso-cloud-side: #cdeee9;
@@ -238,6 +247,9 @@
   --sl-hero-grad-1: #123a36;
   --sl-hero-grad-2: #0d2624;
 
+  --sl-iso-cell: #071b19;
+  --sl-iso-glow: rgba(122, 212, 204, 0.45);
+  --sl-iso-glow-pool: rgba(122, 212, 204, 0.3);
   --sl-iso-cloud-top: #34655f;
   --sl-iso-cloud-face: #27554f;
   --sl-iso-cloud-side: #1d4641;

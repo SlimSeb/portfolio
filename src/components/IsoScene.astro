@@ -1,8 +1,12 @@
 ---
 /**
- * Isometric scene for the hero: a slowly drifting grid plane with two blocky
- * cloud volumes and a flock of three birds, all sheared onto the same
- * axonometric plane (matrix(0.95, 0.325, 0, 1, …)).
+ * Isometric scene for the hero: a slowly drifting grid plane with a scatter of
+ * darker cells, two blocky cloud volumes and a flock of three birds, all
+ * sheared onto the same axonometric plane (matrix(0.95, 0.325, 0, 1, …)).
+ *
+ * The plane's visible extent is the mask circle, not the viewBox: the line
+ * geometry runs well past it on every side (and past the drift's end frame) so
+ * the fade always lands on lines rather than on their ends.
  *
  * All colors come from --sl-iso-* tokens in global.css so the scene follows
  * the theme toggle. Geometry is authored in the plane's pre-shear coordinate
@@ -45,25 +49,51 @@ const birdWingBack =
 const birdWing =
   "6,64 6,48 24,48 24,36 42,36 42,26 62,26 62,44 46,44 46,56 26,56 26,64";
 
-// Placement is bounded by the grid's mask circle — centre (360,280), opaque to
-// r=205, gone by r=270 — not by the viewBox: a cloud past that radius sits on
-// blank background instead of the plane. Both stay inside r≈220 at the far end
+// Placement is bounded by the grid's mask circle (centre (360,330), opaque to
+// r=243, gone by r=320), not by the viewBox: a cloud past that radius sits on
+// blank background instead of the plane. Both stay inside r≈240 at the far end
 // of their drift. strokeWidth is pre-scale, so the effective line weight is
 // strokeWidth x scale; both land near 2.2 to match the birds.
 const clouds = [
-  { transform: `translate(295,221) scale(0.45)`, strokeWidth: 4.9, anim: "sl-iso-cloud-a" },
-  { transform: `translate(408,334) scale(0.52)`, strokeWidth: 4.2, anim: "sl-iso-cloud-b" },
+  { transform: `translate(295,281) scale(0.45)`, strokeWidth: 4.9, anim: "sl-iso-cloud-a" },
+  { transform: `translate(408,394) scale(0.52)`, strokeWidth: 4.2, anim: "sl-iso-cloud-b" },
 ];
 const birds = [
-  { transform: `translate(520,140)`, strokeWidth: 2.2, anim: "sl-iso-flock-a" },
-  { transform: `translate(392,94) scale(0.66)`, strokeWidth: 3.2, anim: "sl-iso-flock-a" },
-  { transform: `translate(640,222) scale(0.5)`, strokeWidth: 4.2, anim: "sl-iso-flock-b" },
+  { transform: `translate(520,200)`, strokeWidth: 2.2, anim: "sl-iso-flock-a" },
+  { transform: `translate(392,154) scale(0.66)`, strokeWidth: 3.2, anim: "sl-iso-flock-a" },
+  { transform: `translate(640,282) scale(0.5)`, strokeWidth: 4.2, anim: "sl-iso-flock-b" },
 ];
+
+// Cells filled a shade darker, as [column, row, fill-opacity] in the grid's own
+// 50-unit cells. They live inside the grid group, so they ride the drift and
+// the mask fades them in and out at the rim.
+//
+// The drift loop advances CELL_PERIOD columns (see the keyframes), so the
+// pattern has to repeat on that period or it would visibly snap back when the
+// animation restarts. Grid lines survive that because they repeat every
+// column, a scatter does not. Tiling the base pattern one period over covers
+// the window as it travels. The period is wider than the ~13.5 columns on
+// screen at once, so the repeat is never visible; the cells are spread evenly
+// so the opaque part of the plane keeps 8 to 11 of them lit as it moves.
+const CELL_PERIOD = 19;
+const baseCells = [
+  [9, 0, 0.7], [11, 0, 0.45], [15, 0, 1], [8, 1, 0.45], [17, 1, 0.7],
+  [2, 2, 1], [4, 2, 0.7], [11, 2, 0.7], [0, 3, 1], [7, 3, 0.7],
+  [10, 3, 0.45], [14, 4, 0.45], [17, 4, 1], [8, 5, 0.45], [2, 6, 0.7],
+  [12, 6, 0.7], [17, 6, 1], [3, 7, 1], [7, 7, 0.7], [4, 8, 1],
+  [5, 8, 0.7], [12, 8, 0.7], [13, 8, 0.45], [2, 9, 0.7], [14, 9, 0.45],
+  [10, 10, 0.45], [17, 10, 1], [5, 11, 1], [14, 11, 0.45], [2, 12, 0.7],
+  [9, 12, 0.45], [5, 13, 0.7], [11, 13, 0.7], [17, 13, 1],
+];
+const shadedCells = baseCells.flatMap(([col, row, shade]) => [
+  [col, row, shade],
+  [col + CELL_PERIOD, row, shade],
+]);
 ---
 
 <svg
   class:list={["sl-iso", className]}
-  viewBox="0 0 720 560"
+  viewBox="0 0 720 660"
   role="img"
   aria-label="Isometric grid plane with blocky clouds and a flock of birds"
 >
@@ -74,21 +104,48 @@ const birds = [
       <stop offset="92%" stop-color="#fff" stop-opacity="0.55" />
       <stop offset="100%" stop-color="#fff" stop-opacity="0" />
     </radialGradient>
-    <mask id="slIsoMask">
-      <circle cx="360" cy="280" r="270" fill="url(#slIsoFade)" />
+    <radialGradient id="slIsoGlow" cx="50%" cy="50%" r="50%">
+      <stop class="sl-iso-pool-stop" offset="0%" stop-opacity="1" />
+      <stop class="sl-iso-pool-stop" offset="45%" stop-opacity="0.45" />
+      <stop class="sl-iso-pool-stop" offset="100%" stop-opacity="0" />
+    </radialGradient>
+    {/* userSpaceOnUse so both users of this mask get the same region: the
+        default is the referencing element's bounding box, which for the
+        cursor pool would move the plane's fade around with the pointer. */}
+    <mask id="slIsoMask" maskUnits="userSpaceOnUse" x="0" y="0" width="720" height="660">
+      <circle cx="360" cy="330" r="320" fill="url(#slIsoFade)" />
     </mask>
   </defs>
+
+  {/* Cursor glow. The mask sits on the wrapper, not the circle: an element's
+      own transform applies to its mask too, so a masked-and-moved circle would
+      drag the plane's fade along with it. */}
+  <g mask="url(#slIsoMask)">
+    <circle class="sl-iso-pool" r="215" fill="url(#slIsoGlow)" />
+  </g>
 
   <g mask="url(#slIsoMask)">
     <g class="sl-iso-grid" transform={PLANE} fill="none">
       {
-        Array.from({ length: 13 }, (_, i) => (
-          <line x1="0" y1={i * 50} x2="900" y2={i * 50} />
+        shadedCells.map(([col, row, shade]) => (
+          <rect
+            class="sl-iso-cell"
+            x={col * 50}
+            y={row * 50}
+            width="50"
+            height="50"
+            fill-opacity={shade}
+          />
         ))
       }
       {
-        Array.from({ length: 19 }, (_, i) => (
-          <line x1={i * 50} y1="0" x2={i * 50} y2="600" />
+        Array.from({ length: 16 }, (_, i) => (
+          <line x1="0" y1={i * 50} x2="1750" y2={i * 50} />
+        ))
+      }
+      {
+        Array.from({ length: 36 }, (_, i) => (
+          <line x1={i * 50} y1="0" x2={i * 50} y2="750" />
         ))
       }
     </g>
@@ -135,30 +192,72 @@ const birds = [
 
 <style>
   /* No overflow: visible. Every shape is placed to sit inside the viewBox at
-     the far end of its drift, and clipping to the box keeps it that way — the
+     the far end of its drift, and clipping to the box keeps it that way: the
      hero is full-bleed, so anything spilling out runs off the page edge. */
   .sl-iso {
     display: block;
     width: 100%;
     height: auto;
+    transition: filter 0.45s var(--sl-ease);
+  }
+
+  /* Hover glow. The trigger is the svg's own box, not its painted shapes: the
+     plane is a circle with wide empty corners, so shape-precise hovering would
+     feel finicky. Two shadows at different radii read as a bloom rather than
+     an outline. The global reduced-motion rule collapses the transition, which
+     leaves the glow appearing instantly, with no movement. */
+  .sl-iso:hover {
+    filter: drop-shadow(0 0 5px var(--sl-iso-glow))
+      drop-shadow(0 0 18px var(--sl-iso-glow));
+  }
+  .sl-iso:hover .sl-iso-grid {
+    stroke: rgb(var(--sl-canvas-deep-rgb));
+  }
+
+  /* The pool of light under the pointer. Only its position comes from the
+     script, as --sl-iso-gx/gy; colour, size and fade stay here. It is painted
+     before the grid, so the plane lights up underneath its own lines, and the
+     short transform transition lets it trail the cursor slightly instead of
+     snapping. Defaults to the centre of the plane for pointerless input. */
+  .sl-iso-pool-stop {
+    stop-color: var(--sl-iso-glow-pool);
+  }
+  .sl-iso-pool {
+    opacity: 0;
+    transform: translate(var(--sl-iso-gx, 360px), var(--sl-iso-gy, 330px));
+    transition:
+      opacity 0.35s var(--sl-ease),
+      transform 0.14s linear;
+  }
+  .sl-iso:hover .sl-iso-pool {
+    opacity: 1;
+    will-change: transform;
   }
 
   /* Grid. The keyframes carry the full plane matrix: a CSS transform replaces
      the SVG transform attribute outright, so animating a bare translate here
-     would flatten the shear. The end frame steps one cell along the plane's
-     own x axis — (0.95, 0.325) x 50 — which maps every line exactly onto its
-     neighbour, so the loop is seamless. */
+     would flatten the shear. The end frame steps CELL_PERIOD (19) cells along
+     the plane's own x axis, 19 x (0.95, 0.325) x 50, so every line lands on
+     one of its neighbours and every shaded cell lands on its tiled copy: the
+     restart is invisible. Still one cell per 7s, hence 133s. */
   .sl-iso-grid {
     stroke: rgb(var(--sl-canvas-accent-rgb));
     stroke-width: 1.5;
-    animation: sl-iso-grid-drift 7s linear infinite;
+    animation: sl-iso-grid-drift 133s linear infinite;
+    transition: stroke 0.45s var(--sl-ease);
+  }
+  /* Shaded cells sit under the lines and carry no stroke of their own, so the
+     grid's own lines stay a single weight where a cell meets its neighbour. */
+  .sl-iso-cell {
+    fill: var(--sl-iso-cell);
+    stroke: none;
   }
   @keyframes sl-iso-grid-drift {
     from {
       transform: matrix(0.95, 0.325, 0, 1, -60, -170);
     }
     to {
-      transform: matrix(0.95, 0.325, 0, 1, -107.5, -186.25);
+      transform: matrix(0.95, 0.325, 0, 1, -962.5, -478.75);
     }
   }
 
@@ -246,3 +345,32 @@ const birds = [
     stroke: none;
   }
 </style>
+
+<script>
+  // Feeds the pointer position to the glow as viewBox units. Reading the
+  // viewBox off the element keeps this correct if the scene is ever resized,
+  // and the rAF gate means a burst of pointermove events costs one style write
+  // per frame. Everything visual stays in CSS.
+  for (const scene of document.querySelectorAll(".sl-iso")) {
+    const svg = scene as SVGSVGElement;
+    let queued = 0;
+
+    svg.addEventListener(
+      "pointermove",
+      (event) => {
+        if (queued) return;
+        queued = requestAnimationFrame(() => {
+          queued = 0;
+          const box = svg.getBoundingClientRect();
+          if (!box.width || !box.height) return;
+          const view = svg.viewBox.baseVal;
+          const x = view.x + ((event.clientX - box.left) / box.width) * view.width;
+          const y = view.y + ((event.clientY - box.top) / box.height) * view.height;
+          svg.style.setProperty("--sl-iso-gx", `${x}px`);
+          svg.style.setProperty("--sl-iso-gy", `${y}px`);
+        });
+      },
+      { passive: true },
+    );
+  }
+</script>
