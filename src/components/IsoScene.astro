@@ -1,9 +1,9 @@
 ---
 /**
  * Isometric scene for the hero: a slowly drifting grid plane with a scatter of
- * darker cells, two blocky cloud volumes, a flock of three birds and a floating
- * island with a lake, all sheared onto the same axonometric plane
- * (matrix(0.95, 0.325, 0, 1, …)).
+ * darker cells, three blocky cloud volumes, a flock of three birds that crosses
+ * left to right against that drift, and a floating island with a lake, all
+ * sheared onto the same axonometric plane (matrix(0.95, 0.325, 0, 1, …)).
  *
  * The plane's visible extent is the mask circle, not the viewBox: the line
  * geometry runs well past it on every side (and past the drift's end frame) so
@@ -37,7 +37,7 @@ const cloudFace =
   "0,160 0,80 80,80 80,40 160,40 160,0 280,0 280,80 360,80 360,160 300,160 300,190 60,190 60,160";
 const cloudShade = "0,130 360,130 360,160 300,160 300,190 60,190 60,160 0,160";
 
-// One bird: body + beak + wing, each with a thin extruded shadow copy
+// One bird: body + beak + wing + talon, each with a thin extruded shadow copy
 // offset by (7, -5) so the slab reads thinner than the clouds.
 const birdBodyBack =
   "65,-5 99,-5 99,23 107,23 107,57 91,57 91,81 41,81 41,61 25,61 25,53 -15,47 -15,35 25,31 25,23 65,23";
@@ -49,20 +49,61 @@ const birdWingBack =
   "13,59 13,43 31,43 31,31 49,31 49,21 69,21 69,39 53,39 53,51 33,51 33,59";
 const birdWing =
   "6,64 6,48 24,48 24,36 42,36 42,26 62,26 62,44 46,44 46,56 26,56 26,64";
+// Talons, out rather than tucked: one leg carried down from the belly into two
+// toes. There is no second leg, because the (7, -5) copy every part already
+// gets lands exactly where the far one would: the offset is the slab's own
+// depth, which is the width the legs stand apart. The shank starts at y = 78,
+// eight above the belly line, and the pair is painted before the body so that
+// joint is covered rather than drawn as a seam across it.
+//
+// Everything here is sized off the stroke, not off the bird. The flock is
+// drawn at scale 0.33 to 0.5 with a line weight near 1.9, which is about four
+// units of this space, so a feature much under 12 units is all stroke and
+// closes up: that floor, not the bird's proportions, is what sets the toes and
+// the notch at 12 and the web at 8 between them. An earlier pass had the web
+// at 2 and the foot came out as two loose blocks floating under the bird.
+//
+// Which leaves the shank as the only place left to take length out of: it runs
+// 16, of which 8 clear the belly, so the foot is carried close to the body the
+// way a bird holds it in flight rather than dangling.
+const birdTalonBack =
+  "57,73 69,73 69,89 85,89 85,106 73,106 73,97 61,97 61,106 51,106 51,89 57,89";
+const birdTalon =
+  "50,78 62,78 62,94 78,94 78,111 66,111 66,102 54,102 54,111 44,111 44,94 50,94";
 
 // Placement is bounded by the grid's mask circle (centre (360,330), opaque to
 // r=243, gone by r=320), not by the viewBox: a cloud past that radius sits on
-// blank background instead of the plane. Both stay inside r≈240 at the far end
-// of their drift. strokeWidth is pre-scale, so the effective line weight is
-// strokeWidth x scale; both land near 2.2 to match the birds.
+// blank background instead of the plane. All three stay inside r≈240 at the far
+// end of their drift, the top-right one worst at r≈233 on its outer corner.
+// strokeWidth is pre-scale, so the effective line weight is strokeWidth x
+// scale; all three land near 2.2.
+//
+// Listed far to near, which is also the paint order: the top-right cloud is the
+// smallest and highest, so it goes down first and the other two can cross in
+// front of it.
 const clouds = [
+  { transform: `translate(521,186) scale(0.38)`, strokeWidth: 5.8, anim: "sl-iso-cloud-c" },
   { transform: `translate(295,281) scale(0.45)`, strokeWidth: 4.9, anim: "sl-iso-cloud-a" },
   { transform: `translate(408,394) scale(0.52)`, strokeWidth: 4.2, anim: "sl-iso-cloud-b" },
 ];
+
+// The flock. It crosses as one group (see .sl-iso-flock), so what is left here
+// is only the V and the sizes. The offsets were picked on screen (leader at
+// the point, two smaller birds trailing above and below it) then mapped back
+// through PLANE with px = (sx + 60) / 0.95, py = sy + 170 - 0.325 px, so the
+// formation keeps its shape instead of being sheared out along the grid's x
+// axis. These positions are the middle of the crossing; the travel keyframes
+// swing the group symmetrically either side of them. strokeWidth is pre-scale
+// again, each landing near 1.9: at this size the clouds' 2.2 closes the gap
+// between wing and body and the bird reads as a blob.
+//
+// One beat per bird drives both the wingbeat and the body's bob, so the rise
+// stays married to the down-stroke instead of sliding against it. The smaller
+// the bird the quicker it beats, which is also what desynchronises the three.
 const birds = [
-  { transform: `translate(520,200)`, strokeWidth: 2.2, anim: "sl-iso-flock-a" },
-  { transform: `translate(392,154) scale(0.66)`, strokeWidth: 3.2, anim: "sl-iso-flock-a" },
-  { transform: `translate(640,282) scale(0.5)`, strokeWidth: 4.2, anim: "sl-iso-flock-b" },
+  { transform: `translate(414,305) scale(0.5)`, strokeWidth: 3.8, anim: "sl-iso-flock-a", beat: "1.1s" },
+  { transform: `translate(350,296) scale(0.4)`, strokeWidth: 4.8, anim: "sl-iso-flock-b", beat: "0.95s" },
+  { transform: `translate(360,367) scale(0.33)`, strokeWidth: 5.8, anim: "sl-iso-flock-c", beat: "0.8s" },
 ];
 
 // Cells filled a shade darker, as [column, row, fill-opacity] in the grid's own
@@ -365,25 +406,34 @@ const reeds = [
     </g>
   </g>
 
-  {
-    birds.map((bird) => (
-      <g class="sl-iso-drift" style={`animation-name:${bird.anim}`}>
-        <g
-          class="sl-iso-bird"
-          transform={`${PLANE} ${bird.transform}`}
-          stroke-width={bird.strokeWidth}
-        >
-          <polygon class="sl-iso-bird-edge" points={birdBeakBack} />
-          <polygon class="sl-iso-bird-edge" points={birdBodyBack} />
-          <polygon class="sl-iso-bird-face" points={birdBeak} />
-          <polygon class="sl-iso-bird-face" points={birdBody} />
-          <polygon class="sl-iso-bird-edge" points={birdWingBack} />
-          <polygon class="sl-iso-bird-wing" points={birdWing} />
-          <polygon class="sl-iso-bird-eye" points="70,8 80,8 80,18 70,18" />
+  {/* One wrapper for the whole flock, so the three birds hold formation across
+      the pass; each bird keeps an inner wrapper of its own for the wingbeat,
+      because an animation on the sheared group would replace its matrix. */}
+  <g class="sl-iso-flock">
+    {
+      birds.map((bird) => (
+        <g class="sl-iso-bob" style={`animation-name:${bird.anim};animation-duration:${bird.beat}`}>
+          <g
+            class="sl-iso-bird"
+            transform={`${PLANE} ${bird.transform}`}
+            stroke-width={bird.strokeWidth}
+          >
+            <polygon class="sl-iso-bird-edge" points={birdTalonBack} />
+            <polygon class="sl-iso-bird-face" points={birdTalon} />
+            <polygon class="sl-iso-bird-edge" points={birdBeakBack} />
+            <polygon class="sl-iso-bird-edge" points={birdBodyBack} />
+            <polygon class="sl-iso-bird-face" points={birdBeak} />
+            <polygon class="sl-iso-bird-face" points={birdBody} />
+            <g class="sl-iso-wingbeat" style={`animation-duration:${bird.beat}`}>
+              <polygon class="sl-iso-bird-edge" points={birdWingBack} />
+              <polygon class="sl-iso-bird-wing" points={birdWing} />
+            </g>
+            <polygon class="sl-iso-bird-eye" points="70,8 80,8 80,18 70,18" />
+          </g>
         </g>
-      </g>
-    ))
-  }
+      ))
+    }
+  </g>
 
   {
     clouds.map((cloud) => (
@@ -499,13 +549,97 @@ const reeds = [
       transform: translate(-10px, 6px);
     }
   }
+  /* Inward and down, away from the rim: this one sits nearest the edge of the
+     mask, so a drift the other way would walk its outer corner off the plane. */
+  @keyframes sl-iso-cloud-c {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    50% {
+      transform: translate(-7px, 6px);
+    }
+  }
+
+  /* The crossing. The grid drifts down -x of the plane's own axis, which comes
+     out left and up the screen; the flock runs that same axis the other way,
+     (0.95, 0.325) per unit, so it cuts against the background rather than
+     merely across it. Travel fills 62% of the cycle and the group then holds
+     off-frame for the rest. That hold is the gap between passes, so the
+     interval is the one number to change to make them come round more often.
+
+     Opacity handles entry and exit, not the viewBox edge: the birds are
+     unmasked, and a pass that only clipped at the frame would leave them
+     hanging over the blank corners the plane has already faded out of. So the
+     fades are fitted to the mask, not the frame. Fully lit from 24% to 43%,
+     r≈124 to r≈177 from the mask's centre and well inside its opaque 243, with
+     each fade finishing out at r≈285 where the plane itself has gone. */
+  .sl-iso-flock {
+    animation: sl-iso-flock-cross 24s linear infinite;
+  }
+  @keyframes sl-iso-flock-cross {
+    0% {
+      opacity: 0;
+      transform: translate(-455px, -156px);
+    }
+    13% {
+      opacity: 0;
+    }
+    24%,
+    43% {
+      opacity: 1;
+    }
+    53% {
+      opacity: 0;
+    }
+    62% {
+      transform: translate(455px, 156px);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(455px, 156px);
+    }
+  }
+
+  /* Wingbeat, and the body movement that answers it.
+
+     The pivot is composed into the keyframes instead of being left to
+     transform-origin: the shoulder is at (58, 33) in the bird's own pre-shear
+     space, and 0 0 is the one origin that transform-box cannot misplace, so
+     the rotation is stated in full and the origin is pinned out of the way.
+     The rotation happens inside the sheared group, so the wing swings in the
+     bird's own plane and the shear carries it onto the isometric one.
+
+     Rest is the bottom of the down-stroke, which is also where the bird is
+     highest, so the bob sinks at 50% rather than rising. Vertical only: the
+     crossing owns the horizontal, and an x component here would read as the
+     bird surging and stalling along its own path. Amplitude follows size. */
+  .sl-iso-wingbeat {
+    transform-origin: 0 0;
+    animation-name: sl-iso-wingbeat;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+  @keyframes sl-iso-wingbeat {
+    0%,
+    100% {
+      transform: translate(58px, 33px) rotate(-16deg) translate(-58px, -33px);
+    }
+    50% {
+      transform: translate(58px, 33px) rotate(14deg) translate(-58px, -33px);
+    }
+  }
+  .sl-iso-bob {
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
   @keyframes sl-iso-flock-a {
     0%,
     100% {
       transform: translate(0, 0);
     }
     50% {
-      transform: translate(-14px, -8px);
+      transform: translate(0, 6px);
     }
   }
   @keyframes sl-iso-flock-b {
@@ -514,7 +648,16 @@ const reeds = [
       transform: translate(0, 0);
     }
     50% {
-      transform: translate(8px, -5px);
+      transform: translate(0, 5px);
+    }
+  }
+  @keyframes sl-iso-flock-c {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    50% {
+      transform: translate(0, 4px);
     }
   }
 
