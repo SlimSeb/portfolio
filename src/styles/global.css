@@ -149,9 +149,9 @@
   --sl-hero-grad-1: #d6f0ec;
   --sl-hero-grad-2: #bce3dd;
 
-  /* Isometric hero scene (IsoScene.astro). Cloud volumes are near-white slabs
-     lit from the top; birds are accent-teal with a darker extruded edge.
-     Every face of a volume needs its own value so the shear still reads as 3D. */
+  /* Isometric hero scene (IsoScene.astro). Birds are accent-teal with a darker
+     extruded edge. Every face of a volume needs its own value so the shear
+     still reads as 3D. */
   --sl-iso-cell: #a3d8d1;
   /* Hover glow. --sl-iso-glow is the bloom halo around every shape, kept faint
      on light where a dark halo only muddies the lines; --sl-iso-glow-pool is
@@ -161,11 +161,6 @@
      it is about four times as strong. Dark has the headroom to glow outright. */
   --sl-iso-glow: rgba(44, 138, 131, 0.25);
   --sl-iso-glow-pool: rgba(94, 200, 192, 0.45);
-  --sl-iso-cloud-top: #ffffff;
-  --sl-iso-cloud-face: #eefaf8;
-  --sl-iso-cloud-side: #cdeee9;
-  --sl-iso-cloud-shade: #b3e2db;
-  --sl-iso-cloud-ink: #2c8a83;
   --sl-iso-bird-face: #3fa9a1;
   --sl-iso-bird-edge: #2c8a83;
   --sl-iso-bird-wing: #86d5ce;
@@ -173,9 +168,8 @@
 
   /* Floating island. The land slab is one teal ramp (top lit, wall mid, base
      cut darkest) so the constant-height wall reads as thickness rather than as
-     more ground. Water is lighter than the land it sits in, which is the one
-     place on the light theme where a near-white shape is not a cloud; the reed
-     tone is the darkest ink in the scene so cattails stay legible at ~2px. */
+     more ground. Water is lighter than the land it sits in; the reed tone is
+     the darkest ink in the scene so cattails stay legible at ~2px. */
   --sl-iso-isle-top: #7ccbc2;
   --sl-iso-isle-side: #5fbdb4;
   --sl-iso-isle-base: #43a49b;
@@ -266,11 +260,6 @@
   --sl-iso-cell: #071b19;
   --sl-iso-glow: rgba(122, 212, 204, 0.45);
   --sl-iso-glow-pool: rgba(122, 212, 204, 0.3);
-  --sl-iso-cloud-top: #34655f;
-  --sl-iso-cloud-face: #27554f;
-  --sl-iso-cloud-side: #1d4641;
-  --sl-iso-cloud-shade: #163a36;
-  --sl-iso-cloud-ink: #8fdfd8;
   --sl-iso-bird-face: #5ec8c0;
   --sl-iso-bird-edge: #2f7d76;
   --sl-iso-bird-wing: #a9e7e1;

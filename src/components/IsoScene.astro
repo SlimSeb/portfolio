@@ -1,8 +1,8 @@
 ---
 /**
  * Isometric scene for the hero: a slowly drifting grid plane with a scatter of
- * darker cells, three blocky cloud volumes, a flock of three birds that crosses
- * left to right against that drift, and a floating island with a lake, all
+  * darker cells, a floating island with a lake that is the ground of the scene,
+ * and a flock of three birds that crosses left to right against that drift, all
  * sheared onto the same axonometric plane (matrix(0.95, 0.325, 0, 1, …)).
  *
  * The plane's visible extent is the mask circle, not the viewBox: the line
@@ -21,24 +21,9 @@ const { class: className } = Astro.props;
 
 const PLANE = "matrix(0.95,0.325,0,1,-60,-170)";
 
-// One cloud volume: top faces, side faces, front face, optional shaded base.
-const cloudTops = [
-  "0,80 80,80 95,70 15,70",
-  "80,40 160,40 175,30 95,30",
-  "160,0 280,0 295,-10 175,-10",
-  "280,80 360,80 375,70 295,70",
-];
-const cloudSides = [
-  "280,0 280,80 295,70 295,-10",
-  "360,80 360,160 375,150 375,70",
-  "300,160 300,190 315,180 315,150",
-];
-const cloudFace =
-  "0,160 0,80 80,80 80,40 160,40 160,0 280,0 280,80 360,80 360,160 300,160 300,190 60,190 60,160";
-const cloudShade = "0,130 360,130 360,160 300,160 300,190 60,190 60,160 0,160";
-
 // One bird: body + beak + wing + talon, each with a thin extruded shadow copy
-// offset by (7, -5) so the slab reads thinner than the clouds.
+// offset by (7, -5), along the scene's depth axis, so the bird reads as a thin
+// slab rather than a flat cut-out.
 const birdBodyBack =
   "65,-5 99,-5 99,23 107,23 107,57 91,57 91,81 41,81 41,61 25,61 25,53 -15,47 -15,35 25,31 25,23 65,23";
 const birdBody =
@@ -82,31 +67,16 @@ const birdTalon =
 // and centred keeps 3 clear on both sides.
 const birdEye = "75,6 87,18 80,18 75,13 70,18 63,18";
 
-// Placement is bounded by the grid's mask circle (centre (360,330), opaque to
-// r=243, gone by r=320), not by the viewBox: a cloud past that radius sits on
-// blank background instead of the plane. All three stay inside r≈240 at the far
-// end of their drift, the top-right one worst at r≈233 on its outer corner.
-// strokeWidth is pre-scale, so the effective line weight is strokeWidth x
-// scale; all three land near 2.2.
-//
-// Listed far to near, which is also the paint order: the top-right cloud is the
-// smallest and highest, so it goes down first and the other two can cross in
-// front of it.
-const clouds = [
-  { transform: `translate(521,186) scale(0.38)`, strokeWidth: 5.8, anim: "sl-iso-cloud-c" },
-  { transform: `translate(295,281) scale(0.45)`, strokeWidth: 4.9, anim: "sl-iso-cloud-a" },
-  { transform: `translate(408,394) scale(0.52)`, strokeWidth: 4.2, anim: "sl-iso-cloud-b" },
-];
-
 // The flock. It crosses as one group (see .sl-iso-flock), so what is left here
 // is only the V and the sizes. The offsets were picked on screen (leader at
 // the point, two smaller birds trailing above and below it) then mapped back
 // through PLANE with px = (sx + 60) / 0.95, py = sy + 170 - 0.325 px, so the
 // formation keeps its shape instead of being sheared out along the grid's x
 // axis. These positions are the middle of the crossing; the travel keyframes
-// swing the group symmetrically either side of them. strokeWidth is pre-scale
-// again, each landing near 1.9: at this size the clouds' 2.2 closes the gap
-// between wing and body and the bird reads as a blob.
+// swing the group symmetrically either side of them. strokeWidth is pre-scale,
+// so the effective line weight is strokeWidth x scale; each lands near 1.9,
+// because anything heavier at this size closes the gap between wing and body
+// and the bird reads as a blob.
 //
 // One beat per bird drives both the wingbeat and the body's bob, so the rise
 // stays married to the down-stroke instead of sliding against it. The smaller
@@ -145,12 +115,12 @@ const shadedCells = baseCells.flatMap(([col, row, shade]) => [
 
 // ── Floating island ─────────────────────────────────────────────────────────
 // The grid is not the ground: it is the vertical plane, spanned by the plane's
-// own x axis and screen-down. What the cloud volumes hang in front of, they do
-// not lie on. The island is a horizontal slab, so it needs the scene's third
-// axis — the one the clouds extrude along, (15, -10) in the plane's units —
-// and its ground plane is spanned by that axis and the plane's x. That makes
-// the island parallel to the ground and normal to the grid, sticking out of it
-// like a shelf.
+// own x axis and screen-down. What the birds fly in front of, they do not lie
+// on. The island is a horizontal slab, so it needs the scene's third axis —
+// depth, (15, -10) in the plane's units, the same way the birds' extruded edge
+// runs — and its ground plane is spanned by that axis and the plane's x. That
+// makes the island parallel to the ground and normal to the grid, sticking out
+// of it like a shelf.
 //
 // Geometry is laid out on an integer (i, j) lattice: i steps east, (C, 0) on
 // screen down-right; j steps south, (-C, 2C/3), down-left. The two are near
@@ -160,8 +130,27 @@ const shadedCells = baseCells.flatMap(([col, row, shade]) => [
 // Every tier's footprint starts its ring at j = 0 and runs flat along i, so the
 // whole grid-facing side of the island is one uncut vertical plane sitting in
 // the grid. That flat back, plus the fact that this is the one solid with no
-// drift wrapper and no float keyframes, is what pins it there.
-const ISLE = "translate(246,480) scale(0.55)";
+// float keyframes, is what pins it there.
+//
+// Placement is bounded by the grid's mask circle (centre (360,330), opaque to
+// r=243, gone by r=320), not by the viewBox: the island is unmasked, so any
+// part of it past that radius would sit on a fading plane instead of on the
+// grid. It is the ground of the scene, so it is drawn big and sits in the lower
+// half of the disc, leaving the air above it to what flies. At this scale and
+// position its screen bounding box, walls and cattails included, runs
+// x 187..533 and y 316..485; the two bottom corners come nearest the rim, at
+// r≈232, with the top pair at r≈174.
+const ISLE_SCALE = 1.2;
+const ISLE = `translate(370,387) scale(${ISLE_SCALE})`;
+// Line weights are given on screen and divided out by the scale, so a resize
+// keeps them: the outline sits with the grid's 1.5 and the flock's 1.9, the
+// shoreline is lighter so the shallow rim between bank and water survives, and
+// the reed blades are strokes doing a fill's job.
+const isleStroke = {
+  outline: +(1.8 / ISLE_SCALE).toFixed(2),
+  shore: +(1.1 / ISLE_SCALE).toFixed(2),
+  blade: +(1.5 / ISLE_SCALE).toFixed(2),
+};
 const C = 15;
 const gp = (i, j, z = 0) => [C * (i - j), ((C * 2) / 3) * j + z];
 const gpoly = (ring, z = 0) => ring.map(([i, j]) => gp(i, j, z).join(",")).join(" ");
@@ -296,7 +285,7 @@ const reeds = [
   class:list={["sl-iso", className]}
   viewBox="0 0 720 660"
   role="img"
-  aria-label="Isometric grid plane with blocky clouds, a flock of birds and a floating island holding a small lake"
+  aria-label="Isometric grid plane with a floating island holding a small lake, and a flock of birds passing"
 >
   <defs>
     <radialGradient id="slIsoFade" cx="50%" cy="50%" r="50%">
@@ -352,13 +341,13 @@ const reeds = [
     </g>
   </g>
 
-  {/* Island. Painted straight after the grid and before the birds and clouds,
-      so the things that fly can pass in front of it. Unmasked, like every other
-      solid: it is placed to sit inside the plane's opaque radius on its own.
+  {/* Island. Painted straight after the grid and before the birds, so what
+      flies can pass in front of it. Unmasked, like every other solid: it is
+      placed to sit inside the plane's opaque radius on its own.
       Walls first, then the deck itself — drawing the top surface last is what
       keeps a far wall from showing through the near ground it should be buried
       under. */}
-  <g class="sl-iso-isle" transform={`${PLANE} ${ISLE}`} stroke-width="3.2">
+  <g class="sl-iso-isle" transform={`${PLANE} ${ISLE}`} stroke-width={isleStroke.outline}>
     {
       isleWalls.map((w) => (
         <polygon class={w.south ? "sl-iso-isle-front" : "sl-iso-isle-side"} points={w.points} />
@@ -371,9 +360,9 @@ const reeds = [
     }
     <polygon class="sl-iso-isle-deck" points={gpoly(isleRing)} />
 
-    {/* Lighter line weight for the shoreline: at this scale the island's own
-        2.2 would swallow the shallow rim between bank and water. */}
-    <g stroke-width="1.8">
+    {/* Lighter line weight for the shoreline: the island's own outline would
+        swallow the shallow rim between bank and water. */}
+    <g stroke-width={isleStroke.shore}>
       <polygon class="sl-iso-isle-bank" points={gpoly(lakeBank)} />
       <polygon class="sl-iso-isle-water" points={gpoly(lakeWater)} />
     </g>
@@ -397,7 +386,7 @@ const reeds = [
         }
         {lilyPads.map((pad) => <ellipse class="sl-iso-isle-pad" cx={pad.i} cy={pad.j} rx={pad.r} ry={pad.r} />)}
       </g>
-      {reeds.map((d) => <path class="sl-iso-isle-blade" d={d} />)}
+      {reeds.map((d) => <path class="sl-iso-isle-blade" d={d} stroke-width={isleStroke.blade} />)}
       {
         cattails.map((c) => (
           <>
@@ -445,24 +434,6 @@ const reeds = [
       ))
     }
   </g>
-
-  {
-    clouds.map((cloud) => (
-      <g class="sl-iso-drift" style={`animation-name:${cloud.anim}`}>
-        <g
-          class="sl-iso-cloud"
-          transform={`${PLANE} ${cloud.transform}`}
-          stroke-width={cloud.strokeWidth}
-        >
-          {cloudTops.map((p) => <polygon class="sl-iso-cloud-top" points={p} />)}
-          {cloudSides.map((p) => <polygon class="sl-iso-cloud-side" points={p} />)}
-          <polygon class="sl-iso-cloud-face" points={cloudFace} />
-          <polygon class="sl-iso-cloud-shade" points={cloudShade} />
-          <polygon class="sl-iso-cloud-outline" points={cloudFace} />
-        </g>
-      </g>
-    ))
-  }
 </svg>
 
 <style>
@@ -533,42 +504,6 @@ const reeds = [
     }
     to {
       transform: matrix(0.95, 0.325, 0, 1, -962.5, -478.75);
-    }
-  }
-
-  /* Float. Applied to a wrapper so the sheared child keeps its matrix. */
-  .sl-iso-drift {
-    animation-duration: 15s;
-    animation-timing-function: ease-in-out;
-    animation-iteration-count: infinite;
-  }
-  @keyframes sl-iso-cloud-a {
-    0%,
-    100% {
-      transform: translate(0, 0);
-    }
-    50% {
-      transform: translate(9px, -7px);
-    }
-  }
-  @keyframes sl-iso-cloud-b {
-    0%,
-    100% {
-      transform: translate(0, 0);
-    }
-    50% {
-      transform: translate(-10px, 6px);
-    }
-  }
-  /* Inward and down, away from the rim: this one sits nearest the edge of the
-     mask, so a drift the other way would walk its outer corner off the plane. */
-  @keyframes sl-iso-cloud-c {
-    0%,
-    100% {
-      transform: translate(0, 0);
-    }
-    50% {
-      transform: translate(-7px, 6px);
     }
   }
 
@@ -672,32 +607,9 @@ const reeds = [
     }
   }
 
-  .sl-iso-cloud,
-  .sl-iso-bird {
-    stroke-linejoin: miter;
-  }
-  .sl-iso-cloud {
-    stroke: var(--sl-iso-cloud-ink);
-  }
-  .sl-iso-cloud-top {
-    fill: var(--sl-iso-cloud-top);
-  }
-  .sl-iso-cloud-side {
-    fill: var(--sl-iso-cloud-side);
-  }
-  .sl-iso-cloud-face {
-    fill: var(--sl-iso-cloud-face);
-  }
-  .sl-iso-cloud-shade {
-    fill: var(--sl-iso-cloud-shade);
-    stroke: none;
-  }
-  .sl-iso-cloud-outline {
-    fill: none;
-  }
-
   .sl-iso-bird {
     stroke: var(--sl-iso-bird-ink);
+    stroke-linejoin: miter;
   }
   .sl-iso-bird-face {
     fill: var(--sl-iso-bird-face);
@@ -713,10 +625,10 @@ const reeds = [
     stroke: none;
   }
 
-  /* Island. No animation-name and no .sl-iso-drift wrapper: this is the one
-     anchored solid in the scene. Four wall tones rather than two, because both
-     tiers show a south face and an east face and the pairs have to stay
-     distinct or the slab flattens out into a single silhouette. */
+  /* Island. No float keyframes: this is the one anchored solid in the scene.
+     Four wall tones rather than two, because both tiers show a south face and
+     an east face and the pairs have to stay distinct or the slab flattens out
+     into a single silhouette. */
   .sl-iso-isle {
     stroke: var(--sl-iso-isle-ink);
     /* Round, where the rest of the scene miters. The wall panels meet the deck
@@ -757,7 +669,6 @@ const reeds = [
   .sl-iso-isle-blade {
     fill: none;
     stroke: var(--sl-iso-isle-reed);
-    stroke-width: 2.1;
     stroke-linecap: round;
   }
   /* The only motion the island has, and it is in place: the glints hold still
