@@ -1,0 +1,256 @@
+---
+// Hero prototype: a 3D grid room with the crow in the middle and the site's
+// projects standing around it. Every object has a real link as its label:
+//   - with the scene running, a "card" item opens a dialog over the room and a
+//     "scroll" item glides down to its section;
+//   - without JS or WebGL the same links simply jump to their section.
+// The WebGL side lives in src/scripts/hero-room.ts, the styles in the
+// "Hero grid room" block of global.css.
+import { getCollection } from "astro:content";
+
+interface Props {
+  title?: string;
+  accent?: string;
+  subtitle?: string;
+}
+const {
+  title = "I build systems",
+  accent = "that stay simple",
+  subtitle = ".NET and industrial test automation by day. Here I write about software architecture, performance, and the low-level details that make systems easier to keep alive.",
+} = Astro.props;
+
+const posts = (await getCollection("blog", ({ data }) => !data.draft))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, 3);
+
+type Link = { label: string; href: string };
+type Item = {
+  id: string; // matches a builder and a slot in hero-room.ts
+  label: string;
+  href: string; // section it belongs to; also the no-JS destination
+  card?: { title: string; body: string; posts?: boolean; primary: Link; secondary?: Link };
+};
+
+// Items without a card scroll to `href`.
+const ITEMS: Item[] = [
+  {
+    id: "crow",
+    label: "About me",
+    href: "#about",
+    card: {
+      title: "Hi, I'm Slimane",
+      body: "A software developer based in Lyon, working on industrial test automation software, mostly in .NET. I like structuring systems so they stay reliable and easy to maintain.",
+      primary: { label: "More about me", href: "#about" },
+      secondary: { label: "View my CV", href: "/cv" },
+    },
+  },
+  {
+    id: "simplex",
+    label: "Simplex",
+    href: "#work",
+    card: {
+      title: "Simplex",
+      body: "An interactive two-phase Simplex solver that shows every pivot on the way to the optimum, instead of handing you a number and keeping the steps to itself.",
+      primary: { label: "Open the solver", href: "https://simplex.slim.tf" },
+      secondary: { label: "How it was built", href: "/blog/construire-un-solveur-simplex-interactif/" },
+    },
+  },
+  {
+    id: "blog",
+    label: "Blog",
+    href: "#blog",
+    card: {
+      title: "Latest writing",
+      body: "Notes on architecture, performance, and the things I build.",
+      posts: true,
+      primary: { label: "All posts", href: "/blog" },
+    },
+  },
+  {
+    id: "packages",
+    label: "Packages",
+    href: "#work",
+    card: {
+      title: "Open source packages",
+      body: "A handful of NuGet packages I maintain for .NET.",
+      primary: { label: "See them on NuGet", href: "https://www.nuget.org/profiles/Slimf" },
+      secondary: { label: "GitHub", href: "https://github.com/SlimSeb" },
+    },
+  },
+  {
+    id: "bot",
+    label: "Elsa-Mina",
+    href: "#about",
+    card: {
+      title: "Elsa-Mina",
+      body: "A .NET Pokémon Showdown bot framework built around dependency injection and a plugin-based design, with EF Core for storage and OpenTelemetry for observability.",
+      primary: { label: "Find it on GitHub", href: "https://github.com/SlimSeb" },
+    },
+  },
+  { id: "stack", label: "Stack", href: "#stack" },
+];
+---
+
+<div class="sl-room" id="heroRoom">
+  <canvas class="sl-room-canvas" aria-hidden="true"></canvas>
+
+  <h1 class="sl-room-title">{title} <span class="sl-accent-text">{accent}</span></h1>
+
+  <ul class="sl-room-tags" aria-label="Explore the room">
+    {
+      ITEMS.map((item) => (
+        <li>
+          <a class="sl-room-tag" href={item.href} data-room-item={item.id} data-room-card={item.card ? "" : undefined}>
+            {item.label}
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              {item.card ? <path d="M8 3.5v9M3.5 8h9" /> : <path d="M8 3v10M4 9l4 4 4-4" />}
+            </svg>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="sl-room-foot">
+    <p>{subtitle}</p>
+    <div class="sl-hero-cta">
+      <a class="sl-btn sl-btn-primary" href="/#work">View work</a>
+      <a class="sl-btn sl-btn-secondary" href="/blog">Read the blog</a>
+    </div>
+  </div>
+
+  <dialog class="sl-card sl-room-card" id="roomCard">
+    <button type="button" class="sl-room-close" data-room-close aria-label="Close">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 4l8 8M12 4l-8 8" />
+      </svg>
+    </button>
+    {
+      ITEMS.filter((item) => item.card).map(({ id, card }) => (
+        <article data-room-panel={id} hidden>
+          <h2 id={`room-card-${id}`} tabindex="-1">{card!.title}</h2>
+          <p>{card!.body}</p>
+          {card!.posts && (
+            <ul class="sl-room-posts">
+              {posts.map((post) => (
+                <li>
+                  <a href={`/blog/${post.id}/`}>
+                    <span>{post.data.title}</span>
+                    <time datetime={post.data.pubDate.toISOString()}>
+                      {post.data.pubDate.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
+                    </time>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div class="sl-hero-cta">
+            <a class="sl-btn sl-btn-primary" href={card!.primary.href}>{card!.primary.label}</a>
+            {card!.secondary && (
+              <a class="sl-btn sl-btn-secondary" href={card!.secondary.href}>{card!.secondary.label}</a>
+            )}
+          </div>
+        </article>
+      ))
+    }
+  </dialog>
+</div>
+
+<script>
+  const host = document.getElementById("heroRoom");
+  const canvas = host?.querySelector<HTMLCanvasElement>(".sl-room-canvas");
+  const dialog = document.getElementById("roomCard") as HTMLDialogElement | null;
+
+  async function start(host: HTMLElement, canvas: HTMLCanvasElement, dialog: HTMLDialogElement) {
+    const tags = new Map<string, HTMLElement>();
+    host.querySelectorAll<HTMLElement>("[data-room-item]").forEach((el) => tags.set(el.dataset.roomItem!, el));
+    const panels = [...dialog.querySelectorAll<HTMLElement>("[data-room-panel]")];
+    const small = window.matchMedia("(max-width: 720px)");
+
+    let room: Awaited<ReturnType<(typeof import("../scripts/hero-room"))["createRoom"]>> | null = null;
+    let openedAt = 0;
+
+    const open = (id: string) => {
+      panels.forEach((p) => (p.hidden = p.dataset.roomPanel !== id));
+      dialog.setAttribute("aria-labelledby", `room-card-${id}`);
+      openedAt = window.scrollY;
+      if (!dialog.open) dialog.showModal();
+      document.getElementById(`room-card-${id}`)?.focus({ preventScroll: true });
+      host.classList.add("is-open");
+      room?.focus(id);
+    };
+
+    const pick = (id: string) => {
+      const tag = tags.get(id);
+      if (!tag) return;
+      if ("roomCard" in tag.dataset) open(id);
+      else document.querySelector(tag.getAttribute("href")!)?.scrollIntoView();
+    };
+
+    // Load the scene first: until it is ready the labels stay plain links.
+    const { createRoom } = await import("../scripts/hero-room");
+    host.classList.add("is-ready");
+    const title = host.querySelector<HTMLElement>(".sl-room-title")!;
+    const foot = host.querySelector<HTMLElement>(".sl-room-foot")!;
+    room = await createRoom({
+      host,
+      canvas,
+      tags,
+      headline: title,
+      freeSpace: () => ({ top: title.offsetTop + title.offsetHeight + 16, bottom: foot.offsetTop - 16 }),
+      cardInset: () =>
+        small.matches
+          ? { right: 0, bottom: dialog.offsetHeight - 72 } // the nav covers the top
+          : { right: dialog.offsetWidth + 48, bottom: 0 },
+      onPick: pick,
+    });
+    host.classList.add("is-drawn");
+
+    tags.forEach((tag, id) => {
+      if (!("roomCard" in tag.dataset)) return;
+      tag.setAttribute("aria-haspopup", "dialog");
+      tag.addEventListener("click", (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        open(id);
+      });
+    });
+
+    // Closing: button, Esc, the backdrop, a link that scrolls away, or simply
+    // scrolling on down the page.
+    dialog.addEventListener("close", () => {
+      host.classList.remove("is-open");
+      room?.focus(null);
+    });
+    dialog.addEventListener("click", (e) => {
+      const target = e.target as HTMLElement;
+      if (target.closest("[data-room-close]")) return dialog.close();
+      if (target.closest('a[href^="#"]')) return dialog.close();
+      if (target !== dialog) return;
+      const r = dialog.getBoundingClientRect();
+      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (inside) return;
+      // Clicking another object swaps the card instead of just closing it.
+      const id = room?.pick(e.clientX, e.clientY);
+      const next = id && tags.get(id);
+      if (next && "roomCard" in next.dataset) open(id);
+      else dialog.close();
+    });
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (dialog.open && Math.abs(window.scrollY - openedAt) > 80) dialog.close();
+      },
+      { passive: true },
+    );
+  }
+
+  if (host && canvas && dialog) {
+    start(host, canvas, dialog).catch((err) => {
+      // No WebGL or the model failed to load: plain links over the band.
+      console.error("hero room failed, falling back to links", err);
+      host.classList.remove("is-ready");
+      host.classList.add("is-flat");
+    });
+  }
+</script>

@@ -86,6 +86,8 @@
   --sl-accent-hover: #45b3ab;
   --sl-accent-soft: #dbf1ef;
   --sl-accent-ink: #1f706a;
+  /* Ink on accent fills (primary button at rest and on hover, both themes). */
+  --sl-on-accent: #06302d;
 
   --sl-gradient-accent: linear-gradient(135deg, #6fd3cb 0%, #3fa9a1 100%);
   --sl-gradient-soft: linear-gradient(180deg, #ffffff 0%, #edf4f4 100%);
@@ -101,6 +103,7 @@
 
   --sl-font-display: "Sora", "Inter", system-ui, sans-serif;
   --sl-font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --sl-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   --sl-text-hero: clamp(2.5rem, 6vw, 4.5rem);
   --sl-text-h2: clamp(1.75rem, 4vw, 2.75rem);
@@ -108,10 +111,13 @@
   --sl-text-lg: 1.125rem;
   --sl-text-base: 1rem;
   --sl-text-sm: 0.875rem;
+  --sl-text-xs: 0.8125rem;
 
   --sl-weight-black: 800;
   --sl-weight-bold: 700;
   --sl-weight-med: 500;
+  /* Headings and the wordmark: hierarchy from size, not weight. */
+  --sl-weight-display: 500;
 
   --sl-leading-tight: 1.1;
   --sl-leading-body: 1.6;
@@ -187,6 +193,26 @@
   --sl-model-fill-rgb: 190, 226, 221;
   --sl-model-rim-rgb: 63, 169, 161;
   --sl-model-env: 1;
+
+  /* Hero grid room (HeroRoom.astro + scripts/hero-room.ts). Blocks are grid
+     cells pushed out of the walls, objects stand on them, and the crow is the
+     strongest value in the scene. The *-alpha tokens are unitless. */
+  --sl-room-ambient: #b4e2dd;
+  --sl-room-block: #e2f6f3;
+  --sl-room-edge: #3fa9a1;
+  --sl-room-object: #9ddcd6;
+  --sl-room-object-hot: #5ec8c0;
+  --sl-room-ink: #12403c;
+  --sl-room-mark: #1f706a;
+  --sl-room-crow: #1f7d76;
+  --sl-room-crow-line: #06302d;
+  --sl-room-glow: #5ec8c0;
+  --sl-room-shade: #2c8a83;
+  --sl-room-shadow: #123f3b;
+  --sl-room-line-alpha: 0.42;
+  --sl-room-shade-alpha: 0.16;
+  --sl-room-cell-alpha: 0.2;
+  --sl-room-shadow-alpha: 0.22;
 }
 
 /* ------------------------------------------------------------
@@ -280,6 +306,23 @@
   --sl-model-fill-rgb: 47, 84, 79;
   --sl-model-rim-rgb: 122, 212, 204;
   --sl-model-env: 1.6;
+
+  --sl-room-ambient: #b4e2dd;
+  --sl-room-block: #17443f;
+  --sl-room-edge: #3fa9a1;
+  --sl-room-object: #2f7d76;
+  --sl-room-object-hot: #5ec8c0;
+  --sl-room-ink: #071b19;
+  --sl-room-mark: #d3f3f0;
+  --sl-room-crow: #5ec8c0;
+  --sl-room-crow-line: #06201e;
+  --sl-room-glow: #5ec8c0;
+  --sl-room-shade: #041211;
+  --sl-room-shadow: #020b0a;
+  --sl-room-line-alpha: 0.3;
+  --sl-room-shade-alpha: 0.5;
+  --sl-room-cell-alpha: 0.45;
+  --sl-room-shadow-alpha: 0.5;
 }
 
 /* ------------------------------------------------------------
@@ -974,6 +1017,258 @@ h3 {
   display: flex;
   gap: var(--sl-space-3);
   flex-wrap: wrap;
+}
+
+/* ------------------------------------------------------------
+   12b. Hero grid room (prototype)
+   Base state is the no-JS / no-WebGL one: headline, a row of links, copy.
+   .is-ready lifts the links onto the plinths, .is-drawn fades the scene in,
+   .is-open clears the copy away while a card is up.
+   ------------------------------------------------------------ */
+.sl-room {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  box-sizing: border-box;
+  height: 100svh;
+  min-height: 640px;
+  max-height: 1100px;
+  /* .sl-band pads its top; the room paints right up under the nav. */
+  margin-top: calc(-1 * var(--sl-space-4));
+  padding: calc(var(--sl-nav-height) + clamp(var(--sl-space-4), 5svh, var(--sl-space-12))) var(--sl-space-6) var(--sl-space-8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sl-space-8);
+}
+/* The scene could not start: no room to leave space for. */
+.sl-room.is-flat {
+  height: auto;
+  min-height: 0;
+}
+.sl-room-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  touch-action: pan-y;
+  transition: opacity 0.6s var(--sl-ease);
+}
+.sl-room.is-drawn .sl-room-canvas {
+  opacity: 1;
+}
+/* Sits on the back wall and drifts with it (--drift-* set by the scene). */
+.sl-room-title {
+  /* Height counts too: on short screens the crow stands right below. */
+  font-size: clamp(2.25rem, min(4.1vw, 6.2svh), 4rem);
+  font-weight: var(--sl-weight-display);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--sl-header-text);
+  transform: translate(var(--drift-x, 0), var(--drift-y, 0));
+  pointer-events: none;
+}
+.sl-room-tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sl-space-2);
+}
+.sl-room-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sl-space-2);
+  min-height: 36px;
+  padding: 0 var(--sl-space-3) 0 var(--sl-space-4);
+  border-radius: var(--sl-radius-pill);
+  border: 1px solid var(--sl-border-accent);
+  background: var(--sl-bg-surface);
+  color: var(--sl-text-primary);
+  font-size: var(--sl-text-sm);
+  font-weight: var(--sl-weight-med);
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: var(--sl-shadow-sm);
+  transition:
+    background var(--sl-dur) var(--sl-ease),
+    border-color var(--sl-dur) var(--sl-ease),
+    color var(--sl-dur) var(--sl-ease),
+    opacity 0.4s var(--sl-ease);
+}
+.sl-room-tag svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--sl-accent-ink);
+}
+.sl-room-tag:hover,
+.sl-room-tag.is-hot {
+  background: var(--sl-accent);
+  border-color: var(--sl-accent);
+  color: var(--sl-on-accent);
+}
+.sl-room-tag:hover svg,
+.sl-room-tag.is-hot svg {
+  color: inherit;
+}
+.sl-room.is-ready .sl-room-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+}
+.sl-room.is-ready .sl-room-tag.is-in {
+  opacity: 1;
+}
+.sl-room-foot {
+  width: 100%;
+  max-width: var(--sl-container-max);
+  margin-top: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sl-space-8);
+  pointer-events: none; /* the scene stays clickable around the copy */
+}
+.sl-room-foot > p {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--sl-header-text);
+}
+.sl-room-foot .sl-hero-cta {
+  flex: none;
+}
+.sl-room-foot a {
+  pointer-events: auto;
+}
+.sl-room-title,
+.sl-room-foot {
+  transition: opacity 0.35s var(--sl-ease);
+}
+.sl-room.is-open :is(.sl-room-title, .sl-room-foot, .sl-room-tag.is-in) {
+  opacity: 0;
+}
+
+/* The card a scene object opens: docked beside the object it belongs to, or a
+   bottom sheet on small screens. No scrim, the room stays in view. */
+.sl-room-card {
+  position: fixed;
+  inset: 0 max(var(--sl-space-12), calc((100vw - var(--sl-container-max)) / 2)) 0 auto;
+  margin: auto 0;
+  box-sizing: border-box;
+  width: min(460px, calc(100vw - var(--sl-space-8)));
+  max-width: none;
+  height: fit-content;
+  max-height: calc(100svh - 2 * var(--sl-nav-height));
+  overflow: auto;
+  color: var(--sl-text-primary);
+  box-shadow: var(--sl-shadow-lg);
+}
+/* The heading takes focus on open so screen readers start there; it is not a
+   control, so it shows no ring. */
+.sl-room-card h2:focus-visible {
+  outline: none;
+}
+.sl-room-card::backdrop {
+  background: transparent;
+}
+.sl-room-card[open] {
+  animation: sl-room-card-in 0.5s var(--sl-ease) both;
+}
+@keyframes sl-room-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+.sl-room-card h2 {
+  font-size: var(--sl-text-h3);
+  font-weight: var(--sl-weight-display);
+  padding-right: var(--sl-space-12);
+}
+.sl-room-card article > p {
+  margin: var(--sl-space-3) 0 var(--sl-space-6);
+  color: var(--sl-text-secondary);
+}
+.sl-room-close {
+  position: absolute;
+  top: var(--sl-space-6);
+  right: var(--sl-space-6);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--sl-radius-pill);
+  background: none;
+  color: var(--sl-text-secondary);
+  cursor: pointer;
+  transition:
+    color var(--sl-dur) var(--sl-ease),
+    background var(--sl-dur) var(--sl-ease);
+}
+.sl-room-close:hover {
+  color: var(--sl-text-primary);
+  background: var(--sl-accent-soft);
+}
+.sl-room-close svg {
+  width: 18px;
+  height: 18px;
+}
+.sl-room-posts {
+  list-style: none;
+  margin: 0 0 var(--sl-space-6);
+  padding: 0;
+  border-top: 1px solid var(--sl-border);
+}
+.sl-room-posts a {
+  display: block;
+  padding: var(--sl-space-3) 0;
+  border-bottom: 1px solid var(--sl-border);
+  color: inherit;
+  text-decoration: none;
+}
+.sl-room-posts a:hover span {
+  color: var(--sl-accent-ink);
+}
+.sl-room-posts time {
+  display: block;
+  font-family: var(--sl-font-mono);
+  font-size: var(--sl-text-xs);
+  color: var(--sl-text-muted);
+}
+@media (max-width: 720px) {
+  .sl-room {
+    min-height: 720px;
+    padding: calc(var(--sl-nav-height) + var(--sl-space-6)) var(--sl-space-4) var(--sl-space-6);
+  }
+  .sl-room-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sl-space-4);
+  }
+  .sl-room-foot > p {
+    font-size: var(--sl-text-sm);
+  }
+  .sl-room-card {
+    inset: auto var(--sl-space-4) var(--sl-space-4);
+    margin: 0;
+    width: auto;
+    max-height: 60svh;
+    padding: var(--sl-space-6);
+  }
+  .sl-room-close {
+    top: var(--sl-space-3);
+    right: var(--sl-space-3);
+  }
 }
 
 /* ------------------------------------------------------------
