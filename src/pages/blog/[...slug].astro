@@ -11,7 +11,9 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const sections = headings.filter((h) => h.depth === 2);
+const readingMinutes = Math.max(1, Math.round((post.body ?? "").split(/\s+/).length / 220));
 ---
 
 <BlogPost
@@ -20,6 +22,8 @@ const { Content } = await render(post);
   pubDate={post.data.pubDate}
   updatedDate={post.data.updatedDate}
   tags={post.data.tags}
+  sections={sections}
+  readingMinutes={readingMinutes}
 >
   <Content />
 </BlogPost>

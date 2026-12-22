@@ -14,18 +14,13 @@ const dateLabel = pubDate.toLocaleDateString("en-US", {
 });
 ---
 
-<a href={href} class="sl-card" style="display:block;text-decoration:none;color:inherit">
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:var(--sl-space-3)">
-    {tags.map((tag) => <span class="sl-badge">{tag}</span>)}
-  </div>
-  <h3 style="font-size:var(--sl-text-h3);font-weight:var(--sl-weight-bold);margin-bottom:var(--sl-space-2)">
+<a href={href} class="sl-card" style="display:flex;flex-direction:column;text-decoration:none;color:inherit">
+  <h3 style="font-size:var(--sl-text-h3);font-weight:var(--sl-weight-display);margin-bottom:var(--sl-space-2)">
     {title}
   </h3>
-  <p style="color:var(--sl-text-secondary);margin:0 0 var(--sl-space-4)">{description}</p>
-  <time
-    datetime={pubDate.toISOString()}
-    style="color:var(--sl-text-muted);font-size:var(--sl-text-sm)"
-  >
-    {dateLabel}
-  </time>
+  <p style="color:var(--sl-text-secondary);margin:0 0 var(--sl-space-6)">{description}</p>
+  <p class="sl-post-meta">
+    <time datetime={pubDate.toISOString()}>{dateLabel}</time>
+    {tags.length > 0 && <span class="sl-post-tags">{tags.map((tag) => <span>{tag}</span>)}</span>}
+  </p>
 </a>

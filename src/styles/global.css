@@ -36,7 +36,7 @@
   /* Text */
   --color-sl-text: #1a2b2a;
   --color-sl-text-secondary: #566766;
-  --color-sl-text-muted: #8a9897;
+  --color-sl-text-muted: #657473;
 
   /* Borders */
   --color-sl-border: #e2e8e8;
@@ -88,10 +88,13 @@
   --sl-accent-ink: #1f706a;
   /* Ink on accent fills (primary button at rest and on hover, both themes). */
   --sl-on-accent: #06302d;
+  --sl-nav-tint: rgba(94, 200, 192, 0.12);
 
   --sl-gradient-accent: linear-gradient(135deg, #6fd3cb 0%, #3fa9a1 100%);
   --sl-gradient-soft: linear-gradient(180deg, #ffffff 0%, #edf4f4 100%);
-  --sl-gradient-text: linear-gradient(135deg, #3fa9a1 0%, #2c8a83 100%);
+  /* Darkest stop pair that still reads as accent; keeps the hero accent line
+     above 3:1 on the header band. */
+  --sl-gradient-text: linear-gradient(135deg, #2c8a83 0%, #1f706a 100%);
 
   --sl-header-text: #123f3b;
   --sl-header-muted: #3f6f6a;
@@ -99,13 +102,14 @@
 
   --sl-text-primary: #1a2b2a;
   --sl-text-secondary: #566766;
-  --sl-text-muted: #8a9897;
+  --sl-text-muted: #657473;
 
   --sl-font-display: "Sora", "Inter", system-ui, sans-serif;
   --sl-font-body: "Inter", system-ui, -apple-system, sans-serif;
   --sl-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   --sl-text-hero: clamp(2.5rem, 6vw, 4.5rem);
+  --sl-text-h1: clamp(2.375rem, 4.6vw, 3.625rem);
   --sl-text-h2: clamp(1.75rem, 4vw, 2.75rem);
   --sl-text-h3: 1.5rem;
   --sl-text-lg: 1.125rem;
@@ -122,6 +126,7 @@
   --sl-leading-tight: 1.1;
   --sl-leading-body: 1.6;
 
+  --sl-space-1: 4px;
   --sl-space-2: 8px;
   --sl-space-3: 12px;
   --sl-space-4: 16px;
@@ -208,6 +213,7 @@
   --sl-room-crow-line: #06302d;
   --sl-room-glow: #5ec8c0;
   --sl-room-shade: #2c8a83;
+  --sl-room-lit: #ffffff;
   --sl-room-shadow: #123f3b;
   --sl-room-line-alpha: 0.42;
   --sl-room-shade-alpha: 0.16;
@@ -318,6 +324,7 @@
   --sl-room-crow-line: #06201e;
   --sl-room-glow: #5ec8c0;
   --sl-room-shade: #041211;
+  --sl-room-lit: #8fdfd8;
   --sl-room-shadow: #020b0a;
   --sl-room-line-alpha: 0.3;
   --sl-room-shade-alpha: 0.5;
@@ -367,16 +374,15 @@ h3 {
   position: relative;
 }
 .sl-eyebrow {
-  color: var(--sl-accent-hover);
+  color: var(--sl-accent-ink);
   font-size: var(--sl-text-sm);
-  font-weight: var(--sl-weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: var(--sl-weight-med);
 }
 .sl-section h1,
 .sl-section h2 {
   font-size: var(--sl-text-h2);
-  font-weight: var(--sl-weight-black);
+  font-weight: var(--sl-weight-display);
+  letter-spacing: -0.02em;
   margin: var(--sl-space-3) 0 var(--sl-space-8);
 }
 /* Tinted section: eases in from the page base to the tint and back out, so it
@@ -403,6 +409,18 @@ h3 {
   background-clip: text;
   color: transparent;
 }
+/* Inline links in body copy: solid ink, not the gradient, so they stay
+   readable at body size. */
+.sl-link {
+  color: var(--sl-accent-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color var(--sl-dur) var(--sl-ease);
+}
+.sl-link:hover {
+  color: var(--sl-text-primary);
+}
 
 /* ------------------------------------------------------------
    6. Buttons
@@ -410,35 +428,33 @@ h3 {
 .sl-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--sl-space-2);
+  min-height: 48px;
+  padding: 0 var(--sl-space-6);
   font-family: var(--sl-font-body);
-  font-weight: var(--sl-weight-bold);
+  font-weight: var(--sl-weight-med);
   font-size: var(--sl-text-base);
-  padding: 14px 28px;
+  line-height: 1.25;
   border-radius: var(--sl-radius-pill);
   border: 1px solid transparent;
   cursor: pointer;
   text-decoration: none;
   transition:
     transform var(--sl-dur) var(--sl-ease),
-    box-shadow var(--sl-dur) var(--sl-ease),
     background var(--sl-dur) var(--sl-ease),
     border-color var(--sl-dur) var(--sl-ease);
 }
+.sl-btn:active {
+  transform: scale(0.98);
+}
 .sl-btn-primary {
   background: var(--sl-gradient-accent);
-  color: #06302d;
+  color: var(--sl-on-accent);
   box-shadow: var(--sl-shadow-sm);
 }
 .sl-btn-primary:hover {
   background: var(--sl-accent-hover);
-  color: #fff;
-  transform: translateY(-2px);
-  box-shadow: var(--sl-shadow-md);
-}
-/* dark accent-hover is a light teal; keep dark ink on it */
-:root[data-theme="dark"] .sl-btn-primary:hover {
-  color: #06302d;
 }
 .sl-btn-secondary {
   background: var(--sl-bg-surface);
@@ -447,8 +463,6 @@ h3 {
 }
 .sl-btn-secondary:hover {
   border-color: var(--sl-border-accent);
-  transform: translateY(-2px);
-  box-shadow: var(--sl-shadow-sm);
 }
 
 /* ------------------------------------------------------------
@@ -462,13 +476,37 @@ h3 {
   box-shadow: var(--sl-shadow-sm);
   transition:
     border-color var(--sl-dur) var(--sl-ease),
-    box-shadow var(--sl-dur) var(--sl-ease),
-    transform var(--sl-dur) var(--sl-ease);
+    box-shadow var(--sl-dur) var(--sl-ease);
 }
-.sl-card:hover {
+/* Only cards that are links react to hover; a static card that lights up
+   reads as clickable. */
+a.sl-card:hover {
   border-color: var(--sl-border-accent);
   box-shadow: var(--sl-shadow-md);
-  transform: translateY(-2px);
+}
+/* Blog preview card: meta pinned to the bottom so titles in a row line up
+   whatever the description length. */
+.sl-post-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-1);
+  margin: auto 0 0;
+  font-family: var(--sl-font-mono);
+  font-size: var(--sl-text-xs);
+  color: var(--sl-text-muted);
+}
+/* Tags never split mid-tag, and a wrapped line never starts with a dot. */
+.sl-post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.5em;
+}
+.sl-post-tags span {
+  white-space: nowrap;
+}
+.sl-post-tags span:not(:last-child)::after {
+  content: "·";
+  margin-left: 0.5em;
 }
 
 /* ------------------------------------------------------------
@@ -476,9 +514,9 @@ h3 {
    ------------------------------------------------------------ */
 .sl-badge {
   display: inline-flex;
-  gap: 6px;
+  gap: var(--sl-space-1);
   align-items: center;
-  padding: 6px 14px;
+  padding: var(--sl-space-1) var(--sl-space-3);
   border-radius: var(--sl-radius-pill);
   background: var(--sl-accent-soft);
   color: var(--sl-accent-ink);
@@ -524,10 +562,10 @@ h3 {
   align-items: center;
   justify-content: space-between;
   gap: var(--sl-space-4);
-  padding: 10px 12px 10px 22px;
+  padding: var(--sl-space-3) var(--sl-space-3) var(--sl-space-3) var(--sl-space-6);
   border-radius: var(--sl-radius-pill);
-  background: rgba(94, 200, 192, 0.12);
-  border: 2px solid var(--sl-accent-ink);
+  background: var(--sl-nav-tint);
+  border: 1px solid var(--sl-border-accent);
   /* Standard property only. Lightning CSS adds the -webkit- prefix for Safari
      at build time; hand-writing both makes the minifier collapse them to the
      -webkit- form alone, which Firefox does not support (blur dies in prod). */
@@ -538,7 +576,7 @@ h3 {
   align-items: center;
   gap: var(--sl-space-2);
   font-family: var(--sl-font-display);
-  font-weight: var(--sl-weight-black);
+  font-weight: var(--sl-weight-display);
   font-size: var(--sl-text-lg);
   color: var(--sl-text-primary);
   text-decoration: none;
@@ -569,7 +607,8 @@ h3 {
   color: var(--sl-accent-ink);
 }
 .sl-nav .sl-btn {
-  padding: 9px 20px;
+  min-height: 36px;
+  padding: 0 var(--sl-space-4);
   font-size: var(--sl-text-sm);
 }
 .sl-nav-actions {
@@ -583,19 +622,21 @@ h3 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border-radius: var(--sl-radius-pill);
   border: 1px solid transparent;
   background: none;
-  color: var(--sl-accent-ink);
+  color: var(--sl-text-secondary);
   cursor: pointer;
   transition:
+    color var(--sl-dur) var(--sl-ease),
     background var(--sl-dur) var(--sl-ease),
     border-color var(--sl-dur) var(--sl-ease);
 }
 .sl-theme-toggle:hover {
+  color: var(--sl-text-primary);
   background: var(--sl-accent-soft);
   border-color: var(--sl-border-accent);
 }
@@ -666,13 +707,6 @@ h3 {
   .sl-hero-inner {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--sl-space-6);
-    text-align: center;
-  }
-  .sl-hero-copy p {
-    margin-inline: auto;
-  }
-  .sl-hero-cta {
-    justify-content: center;
   }
   .sl-hero-visual {
     max-width: 460px;
@@ -731,15 +765,15 @@ h3 {
   border: 0;
   padding: 0;
   font: inherit;
-  color: var(--sl-accent);
+  color: var(--sl-accent-ink);
   cursor: pointer;
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
-  transition: color var(--sl-ease) 0.15s;
+  text-underline-offset: 3px;
+  transition: color var(--sl-dur) var(--sl-ease);
 }
 .sl-globe-focus:hover {
-  color: var(--sl-accent-hover);
+  color: var(--sl-text-primary);
 }
 @media (max-width: 820px) {
   .sl-about-grid {
@@ -799,15 +833,6 @@ h3 {
      labels on screen. */
   height: clamp(340px, 42vw, 440px);
 }
-/* soft halo behind the model */
-.sl-crow-ready .sl-crow-stage::before {
-  content: "";
-  position: absolute;
-  inset: 10% 30%;
-  background: radial-gradient(closest-side, var(--sl-accent-soft) 0%, transparent 72%);
-  opacity: 0.55;
-  pointer-events: none;
-}
 .sl-crow-ready .sl-crow-canvas {
   display: block;
   grid-column: 3;
@@ -855,7 +880,7 @@ h3 {
   padding: 0;
   font: inherit;
   font-size: var(--sl-text-sm);
-  font-weight: 600;
+  font-weight: var(--sl-weight-med);
   color: var(--sl-text-secondary);
   cursor: pointer;
   transition: color 0.2s var(--sl-ease);
@@ -951,9 +976,6 @@ h3 {
     height: auto;
     min-height: 0;
   }
-  .sl-crow-ready .sl-crow-stage::before {
-    display: none;
-  }
   .sl-crow-ready .sl-crow-canvas {
     flex: 1 1 100%;
     height: min(72vw, 380px);
@@ -971,7 +993,7 @@ h3 {
   .sl-crow-ready .sl-crow-side .sl-crow-seg {
     justify-content: center;
     text-align: center;
-    padding: 8px 14px;
+    padding: var(--sl-space-2) var(--sl-space-4);
     border: 1px solid var(--sl-border);
     border-radius: var(--sl-radius-pill);
     background: var(--sl-surface);
@@ -1003,7 +1025,9 @@ h3 {
 }
 .sl-hero h1 {
   font-size: var(--sl-text-hero);
-  font-weight: var(--sl-weight-black);
+  font-weight: var(--sl-weight-display);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   margin: var(--sl-space-4) 0;
   color: var(--sl-header-text);
 }
@@ -1269,6 +1293,338 @@ h3 {
     top: var(--sl-space-3);
     right: var(--sl-space-3);
   }
+}
+
+/* ------------------------------------------------------------
+   12c. Page header (PageHeader.astro): blog, articles and CV,
+   and the closing band (ClosingBand.astro) drawn the same way
+   ------------------------------------------------------------ */
+.sl-page-band {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.sl-page-header {
+  padding-top: var(--sl-nav-height);
+}
+/* Drawn at a fixed scale from the middle of the page, so the plinth keeps its
+   place next to the container on every wide screen. */
+.sl-page-scene {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 50%;
+  width: max(100vw, 2560px);
+  height: 891px;
+  translate: -50% 0;
+}
+.sl-page-grid {
+  fill: none;
+  stroke: var(--sl-room-edge);
+  opacity: var(--sl-room-line-alpha);
+}
+.sl-page-shadow {
+  fill: var(--sl-room-shadow);
+  opacity: var(--sl-room-shadow-alpha);
+}
+.sl-page-block {
+  fill: var(--sl-room-block);
+  stroke: var(--sl-room-edge);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+.sl-page-object {
+  fill: var(--sl-room-object);
+  stroke: var(--sl-room-ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.sl-page-block .is-top {
+  fill: color-mix(in srgb, var(--sl-room-block), var(--sl-room-lit) 16%);
+}
+.sl-page-object .is-top {
+  fill: color-mix(in srgb, var(--sl-room-object), var(--sl-room-lit) 26%);
+}
+.sl-page-object .is-side {
+  fill: color-mix(in srgb, var(--sl-room-object), var(--sl-room-shade) 32%);
+}
+.sl-page-route path {
+  fill: none;
+  stroke: var(--sl-room-mark);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.sl-page-route circle,
+.sl-page-mark {
+  fill: var(--sl-room-mark);
+}
+.sl-page-header-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--sl-space-4);
+  min-height: 414px;
+  padding-block: var(--sl-space-12) var(--sl-space-16);
+}
+.sl-page-header h1 {
+  max-width: 12.5em;
+  font-size: var(--sl-text-h1);
+  font-weight: var(--sl-weight-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--sl-header-text);
+}
+.sl-page-header p {
+  max-width: 34em;
+  margin: 0;
+  text-wrap: balance;
+  color: var(--sl-header-muted);
+}
+.sl-page-back {
+  color: var(--sl-header-muted);
+  font-size: var(--sl-text-sm);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.sl-page-back:hover {
+  color: var(--sl-header-text);
+}
+@media (max-width: 960px) {
+  .sl-page-scene {
+    scale: 0.72;
+    transform-origin: 50% 100%;
+  }
+}
+.sl-closing {
+  background: var(--sl-gradient-header);
+}
+.sl-closing-inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--sl-space-12);
+  min-height: 420px;
+  padding-block: var(--sl-space-24) var(--sl-space-6);
+}
+.sl-closing-call {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sl-space-6);
+}
+.sl-closing h2 {
+  font-size: var(--sl-text-h1);
+  font-weight: var(--sl-weight-display);
+  letter-spacing: -0.02em;
+  color: var(--sl-header-text);
+}
+.sl-closing-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-space-6);
+  margin: 0;
+  color: var(--sl-header-muted);
+  font-size: var(--sl-text-sm);
+}
+.sl-closing-links a {
+  text-underline-offset: 3px;
+}
+.sl-closing-links a:hover {
+  color: var(--sl-header-text);
+}
+/* No room beside the title: the plinth moves under it. */
+@media (max-width: 680px) {
+  .sl-page-scene {
+    translate: calc(-50% - 252px) 0;
+  }
+  .sl-page-header-inner {
+    padding-block: var(--sl-space-8) 288px;
+  }
+  /* Raised to leave the footer links a strip of floor. The floor lines run on
+     past the drawing's edge, so nothing is missing under it. */
+  .sl-closing .sl-page-scene {
+    bottom: 56px;
+    overflow: visible;
+    translate: calc(-50% - 184px) 0;
+  }
+  .sl-closing-inner {
+    gap: 244px;
+    padding-top: var(--sl-space-12);
+  }
+}
+
+/* ------------------------------------------------------------
+   12d. Article layout: section titles on the left, text in the middle
+   ------------------------------------------------------------ */
+.sl-article {
+  padding-block: var(--sl-space-16);
+}
+.sl-article-body {
+  max-width: 712px;
+  margin-inline: auto;
+}
+.sl-article-intro {
+  margin-bottom: var(--sl-space-8);
+}
+.sl-article-intro p {
+  margin: 0 0 var(--sl-space-4);
+  color: var(--sl-text-secondary);
+  font-size: var(--sl-text-lg);
+}
+.sl-toc {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .sl-article {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr) 100px;
+    column-gap: var(--sl-space-12);
+  }
+  .sl-toc {
+    display: block;
+    align-self: start;
+    position: sticky;
+    top: calc(var(--sl-nav-height) + var(--sl-space-8));
+    max-height: calc(100svh - var(--sl-nav-height) - var(--sl-space-16));
+    overflow-y: auto;
+  }
+}
+.sl-toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sl-toc a {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr);
+  gap: var(--sl-space-3);
+  padding-block: var(--sl-space-2);
+  color: var(--sl-text-secondary);
+  font-size: var(--sl-text-sm);
+  line-height: 1.4;
+  text-decoration: none;
+  transition: color var(--sl-dur) var(--sl-ease);
+}
+.sl-toc a::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  margin-top: 0.36em;
+  box-sizing: border-box;
+  border: 1.5px solid var(--sl-border-accent);
+  border-radius: var(--sl-radius-pill);
+}
+.sl-toc a:hover,
+.sl-toc a[aria-current] {
+  color: var(--sl-text-primary);
+}
+.sl-toc a[aria-current]::before {
+  background: var(--sl-accent);
+  border-color: var(--sl-accent);
+}
+
+/* ------------------------------------------------------------
+   12e. CV: open rows, title on the left, details on the right
+   ------------------------------------------------------------ */
+.sl-cv {
+  display: grid;
+  gap: var(--sl-space-24);
+}
+.sl-section.sl-cv h2 {
+  margin-top: 0;
+}
+.sl-row {
+  display: grid;
+  gap: var(--sl-space-6) var(--sl-space-12);
+  padding-block: var(--sl-space-8);
+  border-top: 1px solid var(--sl-border);
+}
+.sl-row-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-2);
+}
+.sl-row-head h3 {
+  font-size: var(--sl-text-h3);
+  font-weight: var(--sl-weight-display);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.sl-row-head p {
+  margin: 0;
+  color: var(--sl-accent-ink);
+}
+.sl-row-dates {
+  color: var(--sl-text-secondary);
+  font-size: var(--sl-text-sm);
+  font-weight: 400;
+}
+.sl-row-body {
+  display: grid;
+  gap: var(--sl-space-8);
+}
+.sl-row-body h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sl-space-1) var(--sl-space-4);
+  margin: 0 0 var(--sl-space-3);
+  font-size: var(--sl-text-lg);
+  font-weight: var(--sl-weight-med);
+}
+.sl-row-body ul {
+  display: grid;
+  gap: var(--sl-space-2);
+  margin: 0;
+  padding-left: 1.2em;
+  list-style: disc;
+  color: var(--sl-text-secondary);
+}
+.sl-row-body li::marker {
+  color: var(--sl-accent);
+}
+/* Label and value pairs, two to a line when there is room. */
+.sl-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  column-gap: var(--sl-space-16);
+  margin: 0;
+}
+.sl-facts > div {
+  display: grid;
+  gap: var(--sl-space-1) var(--sl-space-6);
+  align-content: start;
+  padding-block: var(--sl-space-4);
+  border-top: 1px solid var(--sl-border);
+}
+.sl-facts dt {
+  font-weight: var(--sl-weight-med);
+}
+.sl-facts dd {
+  margin: 0;
+  color: var(--sl-text-secondary);
+}
+@media (min-width: 640px) {
+  .sl-facts > div {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+  }
+}
+@media (min-width: 860px) {
+  .sl-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+/* Footer. A page that ends on a padded section already has its bottom space,
+   so only pages ending in bare content (blog posts) keep the extra margin. */
+.sl-footer {
+  margin-top: var(--sl-space-16);
+}
+main:has(> :is(.sl-section, .sl-section-tint):last-child) + .sl-footer {
+  margin-top: 0;
 }
 
 /* ------------------------------------------------------------

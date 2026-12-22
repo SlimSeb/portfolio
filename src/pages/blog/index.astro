@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHeader from "../../components/PageHeader.astro";
 import PostCard from "../../components/PostCard.astro";
 import { getCollection } from "astro:content";
 
@@ -8,11 +9,12 @@ const posts = (await getCollection("blog", ({ data }) => !data.draft)).sort(
 );
 ---
 
-<BaseLayout title="Blog | slim.tf" description="Notes on .NET, software architecture, performance, and backend engineering.">
+<BaseLayout title="Blog | slim.tf" description="Notes on .NET, software architecture, performance, and backend engineering." padForNav={false}>
+  <PageHeader title="Writing & notes">
+    <p>Notes on .NET, software architecture, performance, and backend engineering.</p>
+  </PageHeader>
   <section class="sl-container sl-section">
-    <span class="sl-eyebrow">Blog</span>
-    <h1>Writing &amp; notes</h1>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--sl-space-6);margin-top:var(--sl-space-4)">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--sl-space-6)">
       {
         posts.map((post) => (
           <PostCard

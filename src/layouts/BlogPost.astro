@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "./BaseLayout.astro";
+import PageHeader from "../components/PageHeader.astro";
 import "../styles/prose.css";
 
 interface Props {
@@ -8,8 +9,11 @@ interface Props {
   pubDate: Date;
   updatedDate?: Date;
   tags?: string[];
+  /** Section titles listed beside the text. */
+  sections?: { slug: string; text: string }[];
+  readingMinutes?: number;
 }
-const { title, description, pubDate, updatedDate, tags = [] } = Astro.props;
+const { title, description, pubDate, updatedDate, tags = [], sections = [], readingMinutes } = Astro.props;
 const fmt = (d: Date) =>
   d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 
@@ -36,31 +40,63 @@ const structuredData = JSON.stringify({
   type="article"
   publishedTime={pubDate}
   updatedTime={updatedDate}
+  padForNav={false}
 >
   <script type="application/ld+json" slot="head" is:inline set:html={structuredData} />
-  <article class="sl-container" style="max-width:760px;padding-block:var(--sl-space-16)">
-    <a href="/blog" style="color:var(--sl-accent-ink);font-size:var(--sl-text-sm);text-decoration:none">
-      ← Back to blog
-    </a>
-
-    <header style="margin:var(--sl-space-6) 0 var(--sl-space-12)">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:var(--sl-space-4)">
-        {tags.map((tag) => <span class="sl-badge">{tag}</span>)}
-      </div>
-      <h1 style="font-size:var(--sl-text-h2);font-weight:var(--sl-weight-black);margin-bottom:var(--sl-space-3)">
-        {title}
-      </h1>
-      <p style="color:var(--sl-text-secondary);font-size:var(--sl-text-lg);margin:0 0 var(--sl-space-4)">
-        {description}
+  <article>
+    <PageHeader title={title}>
+      <a class="sl-page-back" href="/blog" slot="above">All posts</a>
+      <p>
+        <time datetime={pubDate.toISOString()}>{fmt(pubDate)}</time>{readingMinutes && `, ${readingMinutes} min read`}{updatedDate && `, updated ${fmt(updatedDate)}`}
       </p>
-      <time datetime={pubDate.toISOString()} style="color:var(--sl-text-muted);font-size:var(--sl-text-sm)">
-        {fmt(pubDate)}
-        {updatedDate && <span> · updated {fmt(updatedDate)}</span>}
-      </time>
-    </header>
+    </PageHeader>
 
-    <div class="sl-prose">
-      <slot />
+    <div class="sl-container sl-article">
+      <nav class="sl-toc" aria-label="In this post">
+        <ol>
+          {sections.map((s) => <li><a href={`#${s.slug}`}>{s.text}</a></li>)}
+        </ol>
+      </nav>
+
+      <div class="sl-article-body">
+        <div class="sl-article-intro">
+          <p>{description}</p>
+          <div style="display:flex;gap:var(--sl-space-2);flex-wrap:wrap">
+            {tags.map((tag) => <span class="sl-badge">{tag}</span>)}
+          </div>
+        </div>
+        <div class="sl-prose">
+          <slot />
+        </div>
+      </div>
     </div>
   </article>
 </BaseLayout>
+
+<script>
+  // Mark the section being read in the list beside the text: the last heading
+  // that has passed the upper part of the window, or the last one at the very end
+  // of the page, where a short section cannot scroll that far up.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>(".sl-toc a")];
+  const headings = links.flatMap((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))) ?? []);
+  if (headings.length === links.length && links.length > 0) {
+    const mark = () => {
+      const line = window.innerHeight * 0.3;
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      const current = atEnd ? headings.length - 1 : headings.findLastIndex((h) => h.getBoundingClientRect().top <= line);
+      links.forEach((a, i) => (i === current ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
+    };
+    let queued = false;
+    const queue = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        mark();
+      });
+    };
+    addEventListener("scroll", queue, { passive: true });
+    addEventListener("resize", queue);
+    mark();
+  }
+</script>

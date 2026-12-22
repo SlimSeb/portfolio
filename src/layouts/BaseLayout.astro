@@ -102,15 +102,17 @@ const socialImage = new URL(image, Astro.site);
       )
     }
 
-    <footer class="sl-container" style="padding-block:var(--sl-space-12);border-top:1px solid var(--sl-border);margin-top:var(--sl-space-16);color:var(--sl-text-muted);font-size:var(--sl-text-sm);display:flex;justify-content:space-between;flex-wrap:wrap;gap:var(--sl-space-4)">
-      <span style="display:inline-flex;align-items:center;gap:var(--sl-space-2)">
-        <Crow class="sl-footer-crow" thick strokeWidth={15} aria-hidden="true" />
-        © {new Date().getFullYear()} slim.tf
-      </span>
-      <span style="display:flex;gap:var(--sl-space-6)">
-        <a href="/rss.xml" style="color:var(--sl-accent-ink)">RSS</a>
-        <a href="https://github.com/SlimSeb" style="color:var(--sl-accent-ink)" target="_blank" rel="noopener noreferrer">GitHub</a>
-      </span>
-    </footer>
+    <slot name="footer">
+      <footer class="sl-container sl-footer" style="padding-block:var(--sl-space-12);border-top:1px solid var(--sl-border);color:var(--sl-text-muted);font-size:var(--sl-text-sm);display:flex;justify-content:space-between;flex-wrap:wrap;gap:var(--sl-space-4)">
+        <span style="display:inline-flex;align-items:center;gap:var(--sl-space-2)">
+          <Crow class="sl-footer-crow" thick strokeWidth={15} aria-hidden="true" />
+          © {new Date().getFullYear()} slim.tf
+        </span>
+        <span style="display:flex;gap:var(--sl-space-6)">
+          <a href="/rss.xml" style="color:var(--sl-text-secondary)">RSS</a>
+          <a href="https://github.com/SlimSeb" style="color:var(--sl-text-secondary)" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </span>
+      </footer>
+    </slot>
   </body>
 </html>

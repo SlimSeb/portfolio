@@ -31,19 +31,18 @@ const structuredData = JSON.stringify({
 
   <!-- Work -->
   <section class="sl-container sl-section" id="work">
-    <span class="sl-eyebrow">Selected work</span>
     <h2>Things I've built</h2>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--sl-space-6)">
-      <Card title="Design system" icon="◆">
+      <Card title="Design system">
         A teal, token-driven component library powering this very site.
       </Card>
-      <Card title="Simplex" icon="✦">
-        A side project of mine, live at{" "}
-        <a class="sl-accent-text" href="https://simplex.slim.tf">simplex.slim.tf</a>.
+      <Card title="Simplex">
+        An interactive two-phase Simplex solver, live at{" "}
+        <a class="sl-link" href="https://simplex.slim.tf">simplex.slim.tf</a>.
       </Card>
-      <Card title="Open source" icon="❖">
+      <Card title="Open source">
         A handful of NuGet packages I maintain, over on{" "}
-        <a class="sl-accent-text" href="https://www.nuget.org/profiles/Slimf">my NuGet profile</a>.
+        <a class="sl-link" href="https://www.nuget.org/profiles/Slimf">my NuGet profile</a>.
       </Card>
     </div>
   </section>
@@ -51,7 +50,6 @@ const structuredData = JSON.stringify({
   <!-- Stack -->
   <section class="sl-section-tint" id="stack">
     <div class="sl-container sl-section">
-      <span class="sl-eyebrow">Stack</span>
       <h2>What I work with</h2>
       <p style="max-width:64ch;color:var(--sl-text-secondary);font-size:var(--sl-text-lg)">
         The tools and ideas I reach for most. Pick a skill, and the crow will point you to it.
@@ -63,7 +61,6 @@ const structuredData = JSON.stringify({
   <!-- Latest writing -->
   <section class="sl-section-tint" id="blog">
     <div class="sl-container sl-section">
-      <span class="sl-eyebrow">From the blog</span>
       <h2>Latest writing</h2>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--sl-space-6)">
         {
@@ -87,14 +84,13 @@ const structuredData = JSON.stringify({
   <!-- About -->
   <section class="sl-section-tint" id="about">
     <div class="sl-container sl-section">
-    <span class="sl-eyebrow">About</span>
     <h2>A little about me</h2>
     <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:var(--sl-space-8);align-items:start" class="sl-about-grid">
     <div style="max-width:64ch;color:var(--sl-text-secondary);font-size:var(--sl-text-lg);display:flex;flex-direction:column;gap:var(--sl-space-4)">
       <p>
         I'm a software developer <button type="button" class="sl-globe-focus" data-globe-focus>based in Lyon</button>,
         currently working on industrial test automation software. I mostly work
-        with <span class="sl-accent-text">.NET</span>,
+        with .NET,
         and I enjoy thinking about how to structure systems so they stay reliable
         and easy to maintain. I also have a strong mathematical background that
         shapes how I approach problems.
